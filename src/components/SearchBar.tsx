@@ -9,10 +9,17 @@ interface Props {
   /** The account whose games are loaded, if any. */
   current?: string;
   onSearch: (username: string) => void;
+  action?: string;
+  placeholder?: string;
 }
 
 /** The username box. Focusing it lists the accounts searched most often. */
-export function SearchBar({ current = "", onSearch }: Props) {
+export function SearchBar({
+  current = "",
+  onSearch,
+  action = "Get games",
+  placeholder = "Chess.com username",
+}: Props) {
   const [username, setUsername] = useState(current);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [open, setOpen] = useState(false);
@@ -53,7 +60,7 @@ export function SearchBar({ current = "", onSearch }: Props) {
       <input
         ref={input}
         aria-label="Chess.com username"
-        placeholder="Chess.com username"
+        placeholder={placeholder}
         value={username}
         onFocus={show}
         onClick={show}
@@ -68,7 +75,7 @@ export function SearchBar({ current = "", onSearch }: Props) {
         className="min-w-0 flex-1 rounded-lg border border-line bg-panel px-4 py-2.5 placeholder:text-muted"
       />
       <button type="submit" className="rounded-lg bg-accent px-5 py-2.5 font-bold text-accent-ink">
-        Get games
+        {action}
       </button>
       {open && shown.length > 0 && (
         <section

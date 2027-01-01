@@ -13,6 +13,7 @@ Then open http://localhost:3000.
 ## How it works
 
 - `src/lib/chesscom.ts` loads games from the Chess.com public API, a month at a time
+- `src/lib/my-account.ts` remembers the visitor's own username in their browser; there is no login
 - `src/lib/game.ts` reads PGN into positions
 - `src/lib/engine.ts` runs Stockfish in a Web Worker
 - `src/lib/use-engine.ts` checks single positions, such as the visitor's own moves in a game

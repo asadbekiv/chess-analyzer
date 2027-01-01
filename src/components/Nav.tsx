@@ -1,3 +1,4 @@
+import { Avatar } from "./Avatar";
 import { Logo } from "./Logo";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -17,18 +18,35 @@ const ITEMS: { view: View; label: string; icon: string }[] = [
 interface Props {
   view: View;
   onChange: (view: View) => void;
+  /** The connected Chess.com account, if any. */
+  account: string | null;
+  onAccount: () => void;
 }
 
 /** A sidebar on computers; a top bar and a row of tabs at the bottom on phones. */
-export function Nav({ view, onChange }: Props) {
+export function Nav({ view, onChange, account, onAccount }: Props) {
   return (
     <>
       <header className="flex items-center justify-between gap-3 bg-panel px-3 py-2 lg:hidden">
-        <p className="flex items-center gap-2 text-lg font-bold tracking-tight">
+        <p
+          className={`flex items-center gap-2 text-lg font-bold tracking-tight ${account ? "shrink-0" : ""}`}
+        >
           <Logo className="size-8" />
           Chess Analyzer
         </p>
-        <ThemeToggle />
+        <div className="flex min-w-0 items-center gap-2">
+          {account && (
+            <button
+              onClick={onAccount}
+              aria-label={`My games: ${account}`}
+              className="flex min-w-0 items-center gap-2 text-sm font-semibold"
+            >
+              <Avatar key={account} name={account} account={account} className="size-8" />
+              <span className="truncate">{account}</span>
+            </button>
+          )}
+          <ThemeToggle iconOnly={!!account} />
+        </div>
       </header>
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-panel pb-[env(safe-area-inset-bottom)] lg:sticky lg:inset-auto lg:top-0 lg:flex lg:h-dvh lg:w-18 lg:shrink-0 lg:flex-col lg:border-t-0 lg:px-2 lg:py-4 xl:w-52 xl:px-3">
         <p className="mb-5 hidden items-center gap-2 px-2 font-bold tracking-tight lg:flex lg:max-xl:justify-center">
@@ -66,7 +84,17 @@ export function Nav({ view, onChange }: Props) {
             );
           })}
         </nav>
-        <div className="mt-auto hidden lg:block">
+        <div className="mt-auto hidden space-y-2 lg:block">
+          {account && (
+            <button
+              onClick={onAccount}
+              aria-label={`My games: ${account}`}
+              className="flex w-full items-center gap-3 rounded-lg p-2 text-left text-sm font-semibold hover:bg-raised max-xl:justify-center"
+            >
+              <Avatar key={account} name={account} account={account} className="size-8" />
+              <span className="min-w-0 truncate max-xl:hidden">{account}</span>
+            </button>
+          )}
           <ThemeToggle compact />
         </div>
       </div>

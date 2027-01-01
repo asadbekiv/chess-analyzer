@@ -1,11 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { rememberAccount } from "@/lib/accounts";
-import { fetchArchives, fetchMonth, type GameSummary } from "@/lib/chesscom";
+import type { GameSummary } from "@/lib/chesscom";
 import { assetUrl } from "@/lib/assets";
 import { exampleGame } from "@/lib/example";
 import { gameFromPgn } from "@/lib/game";
+import { readMyAccount, saveMyAccount, useMyAccount } from "@/lib/my-account";
+import { usePlayerGames, type PlayerGames } from "@/lib/use-player-games";
+import { AccountHome } from "./AccountHome";
 import { GameList } from "./GameList";
 import { GameViewer } from "./GameViewer";
 import { Nav, type View } from "./Nav";
@@ -22,26 +25,27 @@ interface Selection {
   from: View;
 }
 
-interface Results {
-  username: string;
-  games: GameSummary[];
-  /** Monthly archives not loaded yet, newest first. */
-  older: string[];
-}
-
 export function Analyzer() {
   const [view, setView] = useState<View>("home");
   /** Which of the two the report panel shows, kept while another screen is open. */
   const [practicing, setPracticing] = useState(false);
-  const [results, setResults] = useState<Results | null>(null);
   const [selected, setSelected] = useState<Selection | null>(null);
-  /** The account searched last. */
+  /** The visitor's own account, and another player being looked up, if any. */
+  const me = useMyAccount();
+  const mine = usePlayerGames();
+  const other = usePlayerGames();
   const [name, setName] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const player = name ? other : mine;
+  const { results, loading } = player;
   const [pgn, setPgn] = useState("");
   const [pgnError, setPgnError] = useState<string | null>(null);
-  const request = useRef<AbortController | null>(null);
+
+  // A connected account's games load by themselves.
+  const loadMine = mine.load;
+  useEffect(() => {
+    const saved = readMyAccount();
+    if (saved) void loadMine(saved);
+  }, [loadMine]);
 
   // Each screen starts at its top, like a page of its own.
   useEffect(() => {
@@ -64,41 +68,36 @@ export function Analyzer() {
     show(to);
   }
 
-  /** Loads months until one has games, adding them to `base`. */
-  async function load(name: string, base: Results | null) {
-    request.current?.abort();
-    const controller = new AbortController();
-    request.current = controller;
-    setLoading(true);
-    setError(null);
-    try {
-      const older = base ? [...base.older] : await fetchArchives(name, controller.signal);
-      let added: GameSummary[] = [];
-      while (added.length === 0 && older.length > 0) {
-        added = await fetchMonth(older[0], name, controller.signal);
-        older.shift();
-      }
-      if (controller.signal.aborted) return;
-      if (!base) {
-        // Chess.com's own spelling of the name, when there's a game to take it from.
-        const game = added[0];
-        rememberAccount((game?.playerColor && game[game.playerColor].name) || name);
-      }
-      setResults({ username: name, games: [...(base?.games ?? []), ...added], older });
-    } catch (err) {
-      if (controller.signal.aborted) return;
-      setError(err instanceof Error ? err.message : "Something went wrong.");
-    } finally {
-      if (request.current === controller) setLoading(false);
-    }
+  function keepAsMine(found: PlayerGames) {
+    saveMyAccount(found.username);
+    rememberAccount(found.username);
   }
 
-  function search(name: string) {
-    setName(name);
-    setResults(null);
+  /** Only accounts that exist are connected. */
+  async function connect(account: string) {
+    setName("");
+    other.set(null);
+    const found = await mine.load(account);
+    if (found) keepAsMine(found);
+  }
+
+  function disconnect() {
+    saveMyAccount(null);
+    mine.set(null);
     setSelected(null);
-    if (view === "home") show("games");
-    void load(name, null);
+  }
+
+  function showMine() {
+    setName("");
+    other.set(null);
+  }
+
+  async function search(account: string) {
+    setSelected(null);
+    if (account.toLowerCase() === me?.toLowerCase()) return showMine();
+    setName(account);
+    const found = await other.load(account);
+    if (found) rememberAccount(found.username);
   }
 
   function openPgn(e: React.FormEvent) {
@@ -112,26 +111,53 @@ export function Analyzer() {
   }
 
   const playing = view === "games" && selected;
-  const searchBar = <SearchBar current={name} onSearch={search} />;
-  const status = (
+  const searchBar = (
+    <SearchBar
+      // Starts empty again after going back to one's own games.
+      key={name ? "other" : "mine"}
+      current={name}
+      onSearch={(account) => void search(account)}
+      placeholder={me ? "Look up any player" : undefined}
+    />
+  );
+  const connectBar = <SearchBar onSearch={(account) => void connect(account)} action="Connect" />;
+  const statusOf = (source: typeof mine) => (
     <>
-      {error && (
-        <p role="alert" className="tile text-sm text-blunder">
-          {error}
-        </p>
+      {source.error && (
+        <div role="alert" className="tile flex flex-wrap items-center gap-3 text-sm text-blunder">
+          <p className="flex-1">{source.error}</p>
+          {me && source === mine && !mine.results && (
+            <button
+              onClick={() => void mine.load(me)}
+              className="rounded-lg bg-raised px-4 py-2 font-semibold text-ink"
+            >
+              Try again
+            </button>
+          )}
+        </div>
       )}
-      {loading && !results && (
+      {source.loading && !source.results && (
         <p role="status" className="tile text-sm text-muted">
           Loading games…
         </p>
       )}
     </>
   );
+  const status = statusOf(player);
 
   return (
     <div className="lg:flex">
       <h1 className="sr-only">Chess Analyzer</h1>
-      <Nav view={view} onChange={navigate} />
+      <Nav
+        view={view}
+        onChange={navigate}
+        account={me}
+        onAccount={() => {
+          showMine();
+          setSelected(null);
+          show("games");
+        }}
+      />
       <main className="min-w-0 flex-1 pb-20 lg:pb-0">
         {/* Stays mounted on other screens, so an analysis carries on. */}
         {selected && (
@@ -149,7 +175,57 @@ export function Analyzer() {
           </div>
         )}
         <div hidden={!!playing} className="mx-auto max-w-6xl space-y-3 px-3 py-4 sm:px-6 lg:py-6">
-          {view === "home" && <Welcome search={searchBar} onExample={() => open(exampleGame())} />}
+          {view === "home" &&
+            (me ? (
+              <AccountHome
+                account={me}
+                results={mine.results}
+                status={statusOf(mine)}
+                onOpenGame={(game) => open(game)}
+                onShow={(to) => {
+                  showMine();
+                  if (to === "games") setSelected(null);
+                  show(to);
+                }}
+                onExample={() => open(exampleGame())}
+                onDisconnect={disconnect}
+              />
+            ) : (
+              <Welcome
+                connect={
+                  <div className="w-full max-w-xl space-y-3">
+                    {connectBar}
+                    {statusOf(mine)}
+                  </div>
+                }
+                onLookUp={() => show("games")}
+                onExample={() => open(exampleGame())}
+              />
+            ))}
+          {view !== "home" && name && (me || results) && (
+            <section
+              aria-label="Whose games these are"
+              className="tile flex flex-wrap items-center justify-between gap-3"
+            >
+              <p className="text-sm">
+                {me ? "Looking at " : "Is this you? "}
+                <strong>{results?.username ?? name}</strong>
+              </p>
+              <button
+                onClick={() => {
+                  if (!me && results) {
+                    // Keeps what's loaded, and a report that may be running.
+                    mine.set(results);
+                    keepAsMine(results);
+                    setName("");
+                  } else showMine();
+                }}
+                className="rounded-lg bg-accent px-4 py-2 text-sm font-bold text-accent-ink"
+              >
+                {me ? "Back to my games" : "Connect this account"}
+              </button>
+            </section>
+          )}
           {view === "games" && (
             <>
               <h2 className="text-2xl font-bold tracking-tight">Games</h2>
@@ -162,7 +238,7 @@ export function Analyzer() {
                   onSelect={(game) => open(game)}
                   onLoadOlder={
                     results.older.length > 0
-                      ? () => void load(results.username, results)
+                      ? () => void player.load(results.username, results)
                       : undefined
                   }
                   loading={loading}
@@ -201,11 +277,15 @@ export function Analyzer() {
                 {view === "report" ? "Your report" : "Practice your mistakes"}
               </h2>
               <p className="text-muted">
-                {view === "report"
-                  ? "Enter your Chess.com username to see what costs you the most points."
-                  : "Enter your Chess.com username first. Puzzles are made from your own mistakes."}
+                {me
+                  ? results
+                    ? `${results.username} has no standard chess games yet.`
+                    : "This uses your own games."
+                  : view === "report"
+                    ? "Enter your Chess.com username to see what costs you the most points."
+                    : "Enter your Chess.com username first. Puzzles are made from your own mistakes."}
               </p>
-              {searchBar}
+              {!me && connectBar}
               {status}
             </>
           )}

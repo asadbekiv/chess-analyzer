@@ -6,7 +6,7 @@ import { BoardBadge, MOVE_STYLE } from "./MoveBadge";
 const STEPS = [
   {
     title: "Load your games",
-    text: "Enter your Chess.com username above, or paste a PGN from anywhere.",
+    text: "Connect your Chess.com username once, or paste a PGN from anywhere.",
   },
   {
     title: "See every move judged",
@@ -22,7 +22,14 @@ const STEPS = [
 const POSITION = "8/3Q2bk/4N2p/p5p1/P5P1/1P5P/3p1PK1/4q3 b - - 0 50";
 const HIGHLIGHTS = { d8: `${MOVE_STYLE.great.color}99`, e6: `${MOVE_STYLE.great.color}99` };
 
-export function Welcome({ search, onExample }: { search: React.ReactNode; onExample: () => void }) {
+interface Props {
+  /** The box to connect an account with, and how that is going. */
+  connect: React.ReactNode;
+  onLookUp: () => void;
+  onExample: () => void;
+}
+
+export function Welcome({ connect, onLookUp, onExample }: Props) {
   return (
     <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_30rem]">
       <div className="tile flex flex-col items-start justify-center gap-5 sm:p-10">
@@ -30,9 +37,13 @@ export function Welcome({ search, onExample }: { search: React.ReactNode; onExam
           Find out where your games slip away
         </h2>
         <p className="text-muted">
-          Free, with no account. Everything is analyzed on your own device.
+          Connect your Chess.com username and your games load by themselves every time. Free, with
+          no password. Everything is analyzed on your own device.
         </p>
-        {search}
+        {connect}
+        <button onClick={onLookUp} className="text-left font-semibold underline underline-offset-4">
+          Just looking? Search for any player
+        </button>
         <button
           onClick={onExample}
           className="text-left font-semibold underline underline-offset-4"
