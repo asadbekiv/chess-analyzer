@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { GameSummary } from "@/lib/chesscom";
+import { buildPuzzles } from "@/lib/practice";
 import {
   analyzeGames,
   buildAdvice,
@@ -15,6 +16,7 @@ import {
   type Moment,
   type Report,
 } from "@/lib/report";
+import { PracticePanel } from "./PracticePanel";
 
 const KIND_LABEL: Record<ErrorKind, string> = {
   material: "Lost material to the reply",
@@ -39,6 +41,7 @@ export function ReportPanel({ games, onOpenMoment }: Props) {
   const [analyzed, setAnalyzed] = useState<AnalyzedGame[]>([]);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [practicing, setPracticing] = useState(false);
   const job = useRef<AbortController | null>(null);
 
   useEffect(() => () => job.current?.abort(), []);
@@ -69,6 +72,17 @@ export function ReportPanel({ games, onOpenMoment }: Props) {
   }
 
   const report = useMemo(() => (analyzed.length ? buildReport(analyzed) : null), [analyzed]);
+  const puzzles = useMemo(() => buildPuzzles(analyzed), [analyzed]);
+
+  if (practicing) {
+    return (
+      <PracticePanel
+        puzzles={puzzles}
+        onExit={() => setPracticing(false)}
+        onOpenMoment={onOpenMoment}
+      />
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -151,6 +165,22 @@ export function ReportPanel({ games, onOpenMoment }: Props) {
           </p>
         )}
       </section>
+      {puzzles.length > 0 && !running && (
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-line bg-panel p-4">
+          <div>
+            <h3 className="font-semibold">Practice your mistakes</h3>
+            <p className="text-sm text-muted">
+              Get the same positions again and find the move you missed.
+            </p>
+          </div>
+          <button
+            onClick={() => setPracticing(true)}
+            className="rounded-md bg-accent px-4 py-2 font-medium text-accent-ink"
+          >
+            Practice {puzzles.length} {puzzles.length === 1 ? "position" : "positions"}
+          </button>
+        </section>
+      )}
       {report && <ReportView report={report} running={running} onOpenMoment={onOpenMoment} />}
     </div>
   );

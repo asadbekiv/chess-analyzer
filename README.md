@@ -18,6 +18,7 @@ Then open http://localhost:3000.
 - `src/lib/analysis.ts` turns engine scores into accuracy, inaccuracies, mistakes and blunders
 - `src/lib/classify.ts` labels each move: brilliant, great, best, book, miss, blunder and so on
 - `src/lib/report.ts` checks many games at once and turns them into statistics and advice
+- `src/lib/practice.ts` turns the mistakes a report finds into puzzles
 - `scripts/copy-engine.mjs` copies the engine into `public/engine` before `dev` and `build`
 
 ## Deployment

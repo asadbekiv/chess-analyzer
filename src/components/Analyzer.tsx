@@ -162,7 +162,7 @@ export function Analyzer() {
                   onClick={() => setSelected(null)}
                   className="mb-4 rounded-md border border-line bg-panel px-3 py-1.5 text-sm font-medium"
                 >
-                  ← Your report
+                  ← Back
                 </button>
               )}
               <GameViewer
