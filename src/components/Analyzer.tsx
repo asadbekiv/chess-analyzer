@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { rememberAccount } from "@/lib/accounts";
 import { fetchArchives, fetchMonth, type GameSummary } from "@/lib/chesscom";
 import { assetUrl } from "@/lib/assets";
 import { gameFromPgn } from "@/lib/game";
@@ -8,6 +9,7 @@ import { GameList } from "./GameList";
 import { GameViewer } from "./GameViewer";
 import { Logo } from "./Logo";
 import { ReportPanel } from "./ReportPanel";
+import { SearchBar } from "./SearchBar";
 import { ThemeToggle } from "./ThemeToggle";
 import { EXAMPLE_PGN, Welcome } from "./Welcome";
 import type { Moment } from "@/lib/report";
@@ -26,7 +28,6 @@ interface Results {
 }
 
 export function Analyzer() {
-  const [username, setUsername] = useState("");
   const [results, setResults] = useState<Results | null>(null);
   const [selected, setSelected] = useState<Selection | null>(null);
   const [loading, setLoading] = useState(false);
@@ -50,6 +51,11 @@ export function Analyzer() {
         older.shift();
       }
       if (controller.signal.aborted) return;
+      if (!base) {
+        // Chess.com's own spelling of the name, when there's a game to take it from.
+        const game = added[0];
+        rememberAccount((game?.playerColor && game[game.playerColor].name) || name);
+      }
       setResults({ username: name, games: [...(base?.games ?? []), ...added], older });
     } catch (err) {
       if (controller.signal.aborted) return;
@@ -59,10 +65,7 @@ export function Analyzer() {
     }
   }
 
-  function search(e: React.FormEvent) {
-    e.preventDefault();
-    const name = username.trim();
-    if (!name) return;
+  function search(name: string) {
     setResults(null);
     setSelected(null);
     void load(name, null);
@@ -86,24 +89,7 @@ export function Analyzer() {
             <Logo className="size-8" />
             Chess Analyzer
           </h1>
-          <form onSubmit={search} className="order-last flex w-full gap-2 md:order-none md:w-auto">
-            <input
-              aria-label="Chess.com username"
-              placeholder="Chess.com username"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              autoComplete="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              className="min-w-0 flex-1 rounded-md bg-white px-3 py-2 text-[#16211a] placeholder:text-[#566459] focus-visible:outline-white md:w-64"
-            />
-            <button
-              type="submit"
-              className="rounded-md bg-[#f0c14b] px-4 py-2 font-medium text-[#2b2205] hover:bg-[#f6cf6b] focus-visible:outline-white"
-            >
-              Get games
-            </button>
-          </form>
+          <SearchBar onSearch={search} />
           <ThemeToggle />
         </div>
       </header>
