@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 
-const DARK = "#64906f";
-const LIGHT = "#ecf0e0";
+const DARK = "#739552";
+const LIGHT = "#ebecd0";
 
 /** Small enough to stay clear of the pieces on a phone. */
 const label: CSSProperties = {
@@ -17,7 +17,7 @@ export const BOARD_COLORS = {
   darkSquareStyle: { backgroundColor: DARK },
   lightSquareStyle: { backgroundColor: LIGHT },
   darkSquareNotationStyle: { color: LIGHT },
-  lightSquareNotationStyle: { color: "#4a7355" },
+  lightSquareNotationStyle: { color: "#557038" },
   alphaNotationStyle: { ...label, bottom: 2, right: 2 },
   numericNotationStyle: { ...label, top: 2, left: 2 },
   boardStyle: { borderRadius: "var(--board-radius)", overflow: "hidden" },
