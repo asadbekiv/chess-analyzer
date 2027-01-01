@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import type { ClassifiedMove } from "@/lib/classify";
+import { formatSpent } from "@/lib/clock";
 import { moveNumber, type Ply } from "@/lib/game";
 import { MOVE_STYLE, MoveBadge } from "./MoveBadge";
 
@@ -42,15 +43,24 @@ export function MoveList({ plies, moves, at, onSelect }: Props) {
         return (
           <div key={i} className="contents">
             {(ply.color === "w" || i === 0) && (
-              <span className="col-start-1 py-2 text-muted sm:py-1 tabular-nums">{moveNumber(ply)}.</span>
+              <span className="col-start-1 py-2 text-muted sm:py-1 tabular-nums">
+                {moveNumber(ply)}.
+              </span>
             )}
             <button
               onClick={() => onSelect(i + 1)}
               aria-current={active || undefined}
-              className={`flex items-center gap-2 rounded px-2 py-2 text-left sm:py-1 font-medium ${ply.color === "b" ? "col-start-3" : "col-start-2"} ${active ? "bg-accent text-accent-ink" : "hover:bg-bg"}`}
+              className={`flex min-w-0 items-center gap-1.5 rounded px-1.5 py-2 text-left sm:py-1 font-medium ${ply.color === "b" ? "col-start-3" : "col-start-2"} ${active ? "bg-accent text-accent-ink" : "hover:bg-bg"}`}
             >
               {type && <MoveBadge type={type} className="size-5 text-[0.65rem]" />}
               {ply.san}
+              {ply.spent !== undefined && (
+                <span
+                  className={`ml-auto pl-1 text-xs font-normal whitespace-nowrap tabular-nums ${active ? "" : "text-muted"}`}
+                >
+                  {formatSpent(ply.spent)}
+                </span>
+              )}
               {type && <span className="sr-only">, {MOVE_STYLE[type].label}</span>}
             </button>
           </div>

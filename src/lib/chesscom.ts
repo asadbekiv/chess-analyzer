@@ -57,15 +57,41 @@ async function getJson<T>(url: string, signal: AbortSignal): Promise<T> {
     throw new Error("Couldn't reach Chess.com. Check your connection and try again.");
   }
   if (res.status === 404) throw new Error("No Chess.com player has that username.");
-  if (res.status === 429) throw new Error("Chess.com is rate-limiting requests. Wait a minute and try again.");
+  if (res.status === 429)
+    throw new Error("Chess.com is rate-limiting requests. Wait a minute and try again.");
   if (!res.ok) throw new Error(`Chess.com returned an error (${res.status}). Try again later.`);
   return res.json() as Promise<T>;
+}
+
+const avatars = new Map<string, Promise<string | undefined>>();
+
+/** The address of a player's picture, or undefined if they have none or it can't be found. */
+export function fetchAvatar(username: string): Promise<string | undefined> {
+  const name = username.toLowerCase();
+  let avatar = avatars.get(name);
+  if (!avatar) {
+    avatar = getJson<{ avatar?: string }>(
+      `${API}/player/${encodeURIComponent(name)}`,
+      AbortSignal.timeout(10_000),
+    )
+      .then((p) => (p.avatar?.startsWith("https://") ? p.avatar : undefined))
+      .catch(() => {
+        // Only a picture: show the initial now, and try again next time.
+        avatars.delete(name);
+        return undefined;
+      });
+    avatars.set(name, avatar);
+  }
+  return avatar;
 }
 
 /** Monthly archive URLs, newest first. */
 export async function fetchArchives(username: string, signal: AbortSignal): Promise<string[]> {
   const name = encodeURIComponent(username.trim().toLowerCase());
-  const data = await getJson<{ archives: string[] }>(`${API}/player/${name}/games/archives`, signal);
+  const data = await getJson<{ archives: string[] }>(
+    `${API}/player/${name}/games/archives`,
+    signal,
+  );
   return data.archives.toReversed();
 }
 

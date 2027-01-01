@@ -7,6 +7,7 @@ import { classifyMove, type MoveClass } from "@/lib/classify";
 import { explainMove } from "@/lib/explain";
 import { runOnEngines, type Evaluation } from "@/lib/engine";
 import { parsePgn, uciToSan, type ParsedGame } from "@/lib/game";
+import { describeTimeControl, formatSpent } from "@/lib/clock";
 import { formatScore, winPercent } from "@/lib/analysis";
 import { buildPuzzles } from "@/lib/practice";
 import { findMoment, type Moment } from "@/lib/report";
@@ -15,6 +16,8 @@ import { AdvantageGraph, MoveCounts, ScoreTiles } from "./GameTiles";
 import { BoardBadge, MOVE_STYLE, MoveBadge } from "./MoveBadge";
 import { playMoveSound } from "@/lib/sound";
 import { Paint } from "./Paint";
+import { PlayerBar } from "./PlayerBar";
+import { TimeTile } from "./TimeTile";
 import { MoveList } from "./MoveList";
 import { PracticePanel } from "./PracticePanel";
 import { SoundToggle } from "./SoundToggle";
@@ -43,7 +46,7 @@ export function GameViewer({ game, moment }: Props) {
 }
 
 function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
-  const { plies, startFen } = parsed;
+  const { plies, startFen, timeControl } = parsed;
   /** Number of moves played on the board; 0 is the starting position. */
   const [at, setAt] = useState(moment?.at ?? 0);
   const [orientation, setOrientation] = useState<Color>(game.playerColor ?? "white");
@@ -162,6 +165,19 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
     jumpTo(matches.find((m) => m > at) ?? matches[0] ?? at);
   }
 
+  /** The time a player had left at the position on the board. */
+  function clockOf(color: Color): number | undefined {
+    if (!plies.some((p) => p.clock !== undefined)) return undefined;
+    return plies.slice(0, at).findLast((p) => p.color === color[0])?.clock ?? timeControl?.base;
+  }
+  const turn = (last?.after ?? startFen).split(" ")[1];
+  const gameType = [
+    game.timeClass && game.timeClass[0].toUpperCase() + game.timeClass.slice(1),
+    timeControl && describeTimeControl(timeControl),
+  ]
+    .filter(Boolean)
+    .join(", ");
+
   const nav = [
     { label: "First move", icon: "M6 5v14M19 5v14L9 12z", to: 0 },
     { label: "Previous move", icon: "M17 5v14L7 12z", to: at - 1 },
@@ -197,9 +213,13 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
 
   return (
     <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
-      <div ref={board} className="card mx-auto w-full max-w-2xl space-y-2 p-2 sm:p-4">
+      {/* Stays in view beside the long column, on screens tall enough to show all of it. */}
+      <div
+        ref={board}
+        className="card top-3 mx-auto w-full max-w-2xl space-y-2 p-2 sm:p-4 lg:[@media(min-height:54rem)]:sticky"
+      >
         <div className="flex items-center justify-between gap-3 pl-1">
-          <PlayerName game={game} color={top} />
+          <p className="text-sm text-muted">{gameType}</p>
           <div className="flex shrink-0 gap-2">
             <button
               onClick={() => setOrientation(top)}
@@ -222,6 +242,7 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
             <SoundToggle />
           </div>
         </div>
+        <PlayerBar game={game} color={top} clock={clockOf(top)} toMove={turn === top[0]} />
         <div className="flex flex-col gap-2 sm:flex-row">
           <EvalBar evaluation={current} orientation={orientation} />
           <div className="board relative min-w-0 sm:flex-1">
@@ -240,9 +261,12 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
             {last && type && <BoardBadge square={last.to} type={type} orientation={orientation} />}
           </div>
         </div>
-        <div className="pl-1">
-          <PlayerName game={game} color={orientation} />
-        </div>
+        <PlayerBar
+          game={game}
+          color={orientation}
+          clock={clockOf(orientation)}
+          toMove={turn === orientation[0]}
+        />
         <div className="flex gap-2 pt-1">
           {nav.map(({ label, icon, to }) => (
             <button
@@ -268,6 +292,11 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
           ))}
         </div>
         <p aria-live="polite" className="min-h-10 px-1 pt-1 text-sm">
+          {last && !type && last.spent !== undefined && (
+            <>
+              <strong>{last.san}</strong> took {formatSpent(last.spent)}.
+            </>
+          )}
           {last && type && (
             <span className="flex items-center gap-2">
               <MoveBadge type={type} className="size-6 text-xs" />
@@ -279,13 +308,16 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
                     Best was <strong>{uciToSan(last.before, better)}</strong>.
                   </>
                 )}
+                {last.spent !== undefined && (
+                  <span className="text-muted"> Took {formatSpent(last.spent)}.</span>
+                )}
               </span>
             </span>
           )}
         </p>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 *:col-span-2">
+      <div className="grid grid-cols-[2fr_3fr] gap-3 *:col-span-2">
         {error && (
           <p role="alert" className="tile text-sm text-blunder">
             {error}
@@ -331,6 +363,7 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
               at={at}
               onSelect={jumpTo}
             />
+            <TimeTile game={game} plies={plies} at={at} onSelect={jumpTo} />
             <section className="tile sm:max-lg:col-span-1 xl:col-span-1">
               <MoveCounts game={game} plies={plies} moves={moves} onShow={showNext} />
             </section>
@@ -342,6 +375,7 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
             <MoveList plies={plies} moves={moves} at={at} onSelect={setAt} />
           </div>
         </section>
+        {!done && <TimeTile game={game} plies={plies} at={at} onSelect={jumpTo} />}
         {puzzles.length > 0 && (
           <section className="tile tile-leaf flex flex-wrap items-center justify-between gap-4">
             <h3 className="text-2xl leading-tight font-extrabold tracking-tight">
@@ -362,22 +396,6 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
         )}
       </div>
     </div>
-  );
-}
-
-function PlayerName({ game, color }: { game: GameSummary; color: Color }) {
-  const { name, rating } = game[color];
-  return (
-    <p className="flex min-w-0 items-center gap-2 text-sm">
-      <span
-        aria-hidden
-        className="size-3 shrink-0 overflow-hidden rounded-full border border-muted"
-      >
-        <Paint color={color === "white" ? "#ffffff" : "#000000"} />
-      </span>
-      <span className="truncate font-medium">{name}</span>
-      {rating && <span className="text-muted">{rating}</span>}
-    </p>
   );
 }
 

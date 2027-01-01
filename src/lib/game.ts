@@ -1,5 +1,6 @@
 import { Chess } from "chess.js";
 import type { GameSummary } from "./chesscom";
+import { parseTimeControl, type TimeControl } from "./clock";
 
 export interface Ply {
   san: string;
@@ -12,11 +13,15 @@ export interface Ply {
   after: string;
   /** Seconds left on the mover's clock after the move, when the PGN records it. */
   clock?: number;
+  /** Seconds the mover took, when the clock times show it. */
+  spent?: number;
 }
 
 export interface ParsedGame {
   startFen: string;
   plies: Ply[];
+  /** Absent for daily games and when the PGN doesn't say. */
+  timeControl?: TimeControl;
   /** Opening family, e.g. "Sicilian Defense", from Chess.com's PGN headers. */
   opening?: string;
 }
@@ -25,19 +30,34 @@ export function parsePgn(pgn: string): ParsedGame {
   const chess = new Chess();
   chess.loadPgn(pgn);
   const clocks = new Map(chess.getComments().map((c) => [c.fen, parseClock(c.comment)]));
-  const plies = chess.history({ verbose: true }).map(({ san, from, to, lan, color, before, after }) => ({
-    san,
-    from,
-    to,
-    uci: lan,
-    color,
-    before,
-    after,
-    clock: clocks.get(after),
-  }));
+  const header = chess.getHeaders().TimeControl;
+  const timeControl = parseTimeControl(header);
+  // Daily games reset the clock every move, so their times say little.
+  const daily = header?.includes("/") ?? false;
+  const plies: Ply[] = chess
+    .history({ verbose: true })
+    .map(({ san, from, to, lan, color, before, after }) => ({
+      san,
+      from,
+      to,
+      uci: lan,
+      color,
+      before,
+      after,
+      clock: daily ? undefined : clocks.get(after),
+    }));
+  plies.forEach((ply, i) => {
+    const previous = i < 2 ? timeControl?.base : plies[i - 2].clock;
+    if (ply.clock === undefined || previous === undefined) return;
+    // Some sites don't count the first move, leaving the clock where it started.
+    const untouched = i < 2 && ply.clock === previous;
+    const spent = untouched ? 0 : previous + (timeControl?.increment ?? 0) - ply.clock;
+    ply.spent = Math.max(0, spent);
+  });
   return {
     startFen: plies[0]?.before ?? chess.fen(),
     plies,
+    timeControl,
     opening: openingFamily(chess.getHeaders().ECOUrl),
   };
 }
@@ -51,8 +71,13 @@ function parseClock(comment: string): number | undefined {
 export function openingFamily(ecoUrl: string | undefined): string | undefined {
   const slug = ecoUrl?.split("/openings/")[1];
   if (!slug || slug === "Undefined") return undefined;
-  const name = slug.replace(/-?\d+\..*$/, "").replaceAll("-", " ").trim();
-  return name.match(/^.*?\b(Defense|Game|Opening|Gambit|Attack|System)\b/)?.[0] ?? (name || undefined);
+  const name = slug
+    .replace(/-?\d+\..*$/, "")
+    .replaceAll("-", " ")
+    .trim();
+  return (
+    name.match(/^.*?\b(Defense|Game|Opening|Gambit|Attack|System)\b/)?.[0] ?? (name || undefined)
+  );
 }
 
 /** Builds a game from pasted PGN. Throws if it can't be read or has no moves. */
@@ -65,7 +90,13 @@ export function gameFromPgn(pgn: string): GameSummary {
     name: h[side] && h[side] !== "?" ? h[side] : side,
     rating: Number(h[`${side}Elo`]) || undefined,
   });
-  return { id: `pgn-${Date.now()}`, pgn: pgn.trim(), white: player("White"), black: player("Black") };
+  return {
+    id: `pgn-${Date.now()}`,
+    pgn: pgn.trim(),
+    white: player("White"),
+    black: player("Black"),
+    url: h.Link?.startsWith("https://www.chess.com/") ? h.Link : undefined,
+  };
 }
 
 /** Moves numbered as on a scoresheet, whoever moves first. */

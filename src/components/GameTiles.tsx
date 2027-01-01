@@ -75,11 +75,11 @@ export function MoveCounts({
     <table className="w-full table-fixed text-sm">
       <thead>
         <tr>
-          <th scope="col" className="w-[52%] pb-2 text-left text-sm font-bold">
+          <th scope="col" className="w-[54%] pb-2 text-left text-sm font-bold">
             Moves
           </th>
           {COLORS.map((color) => (
-            <th key={color} scope="col" className="truncate pb-2 pl-2 text-right font-semibold">
+            <th key={color} scope="col" className="truncate pb-2 pl-1 text-right font-semibold">
               {game.playerColor ? (game.playerColor === color ? "You" : "Opp.") : game[color].name}
             </th>
           ))}
