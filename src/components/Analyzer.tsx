@@ -199,11 +199,15 @@ export function Analyzer() {
           <a className="underline" href={assetUrl("/engine/Copying.txt")}>
             GPL-3.0
           </a>
-          ), running on your device. Move sounds from{" "}
-          <a className="underline" href={assetUrl("/sounds/CREDITS.txt")}>
-            several free projects
+          ), running on your device. Move sounds by Enigmahack, from{" "}
+          <a className="underline" href="https://github.com/lichess-org/lila">
+            Lichess
+          </a>{" "}
+          (
+          <a className="underline" href={assetUrl("/sounds/LICENSE.txt")}>
+            AGPL-3.0
           </a>
-          . Not affiliated with Chess.com or Lichess.
+          ). Not affiliated with Chess.com or Lichess.
         </footer>
       </div>
     </>

@@ -2,21 +2,13 @@ import { useSyncExternalStore } from "react";
 import { assetUrl } from "./assets";
 
 /**
- * Folders in public/sounds; CREDITS.txt there has their sources and licenses.
- * The default sounds of Chess.com and Lichess aren't free to reuse.
+ * Sound sets by Enigmahack from Lichess (github.com/lichess-org/lila), licensed
+ * AGPL-3.0-or-later. Lichess's other sets, its default included, aren't free.
  */
 export const SOUND_SETS = [
-  { id: "console", name: "Chess piece" },
-  { id: "pychess", name: "Sharp tap" },
-  { id: "pychess-soft", name: "Soft tap" },
-  { id: "xboard", name: "Wood thunk" },
-  { id: "xboard-pop", name: "Pop" },
-  { id: "drop", name: "Drop" },
-  { id: "tick", name: "Tick" },
-  { id: "switch", name: "Switch" },
-  { id: "sfx", name: "Click" },
+  { id: "sfx", name: "Click (SFX)" },
   { id: "piano", name: "Piano" },
-  { id: "nes", name: "Retro game" },
+  { id: "nes", name: "Retro game (NES)" },
   { id: "futuristic", name: "Futuristic" },
 ] as const;
 export type SoundSet = (typeof SOUND_SETS)[number]["id"];
@@ -30,8 +22,8 @@ const VOLUME = 0.5;
 /** A sound that would come later than this is skipped rather than played late. */
 const MAX_DELAY_MS = 500;
 const ENABLED_KEY = "chess-analyzer:v1:sound";
-const SET_KEY = "chess-analyzer:v2:sound-set";
-const DEFAULTS: SoundSettings = { enabled: true, set: "console" };
+const SET_KEY = "chess-analyzer:v1:sound-set";
+const DEFAULTS: SoundSettings = { enabled: true, set: "sfx" };
 
 const listeners = new Set<() => void>();
 let settings: SoundSettings | undefined;
