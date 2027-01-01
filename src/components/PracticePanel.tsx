@@ -158,7 +158,7 @@ function PuzzleView({ puzzle, check, onSolved, onNext, onOpenMoment }: PuzzlePro
   function play(source: string, target: string): boolean {
     const move = canMove ? tryMove(fen, source, target) : null;
     if (!move) return false;
-    playMoveSound(move.san);
+    void playMoveSound(move.san);
     setPicked(null);
     setAttempt(move);
     void judge(move);

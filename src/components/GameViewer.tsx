@@ -72,7 +72,7 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
   useEffect(() => {
     if (heard.current === at) return;
     heard.current = at;
-    playMoveSound(at > 0 ? plies[at - 1].san : "");
+    void playMoveSound(at > 0 ? plies[at - 1].san : "");
   }, [at, plies]);
 
   const moves = useMemo(
