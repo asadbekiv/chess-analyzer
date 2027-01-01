@@ -1,0 +1,171 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { fetchArchives, fetchMonth, type GameSummary } from "@/lib/chesscom";
+import { gameFromPgn } from "@/lib/game";
+import { GameList } from "./GameList";
+import { GameViewer } from "./GameViewer";
+
+interface Results {
+  username: string;
+  games: GameSummary[];
+  /** Monthly archives not loaded yet, newest first. */
+  older: string[];
+}
+
+export function Analyzer() {
+  const [username, setUsername] = useState("");
+  const [results, setResults] = useState<Results | null>(null);
+  const [selected, setSelected] = useState<GameSummary | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [pgn, setPgn] = useState("");
+  const [pgnError, setPgnError] = useState<string | null>(null);
+  const request = useRef<AbortController | null>(null);
+
+  /** Loads months until one has games, adding them to `base`. */
+  async function load(name: string, base: Results | null) {
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
+    setLoading(true);
+    setError(null);
+    try {
+      const older = base ? [...base.older] : await fetchArchives(name, controller.signal);
+      let added: GameSummary[] = [];
+      while (added.length === 0 && older.length > 0) {
+        added = await fetchMonth(older[0], name, controller.signal);
+        older.shift();
+      }
+      if (controller.signal.aborted) return;
+      setResults({ username: name, games: [...(base?.games ?? []), ...added], older });
+    } catch (err) {
+      if (controller.signal.aborted) return;
+      setError(err instanceof Error ? err.message : "Something went wrong.");
+    } finally {
+      if (request.current === controller) setLoading(false);
+    }
+  }
+
+  function search(e: React.FormEvent) {
+    e.preventDefault();
+    const name = username.trim();
+    if (!name) return;
+    setResults(null);
+    setSelected(null);
+    void load(name, null);
+  }
+
+  function openPgn(e: React.FormEvent) {
+    e.preventDefault();
+    try {
+      setSelected(gameFromPgn(pgn));
+      setPgnError(null);
+    } catch {
+      setPgnError("That PGN couldn't be read. Paste the full text of one game.");
+    }
+  }
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+      <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Chess Analyzer</h1>
+          <p className="text-sm text-muted">Find the moves that cost you your Chess.com games.</p>
+        </div>
+        <form onSubmit={search} className="flex w-full gap-2 sm:w-auto">
+          <input
+            aria-label="Chess.com username"
+            placeholder="Chess.com username"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            className="min-w-0 flex-1 rounded-md border border-line bg-panel px-3 py-2 sm:w-64"
+          />
+          <button
+            type="submit"
+            disabled={!username.trim()}
+            className="rounded-md bg-accent px-4 py-2 font-medium text-accent-ink disabled:opacity-50"
+          >
+            Get games
+          </button>
+        </form>
+      </header>
+
+      <div className="grid items-start gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
+        <aside className={`space-y-4 ${selected ? "order-last lg:order-none" : ""}`}>
+          {error && (
+            <p role="alert" className="text-sm text-blunder">
+              {error}
+            </p>
+          )}
+          {loading && !results && (
+            <p role="status" className="text-sm text-muted">
+              Loading games…
+            </p>
+          )}
+          {results && (
+            <GameList
+              games={results.games}
+              username={results.username}
+              selectedId={selected?.id}
+              onSelect={setSelected}
+              onLoadOlder={
+                results.older.length > 0 ? () => void load(results.username, results) : undefined
+              }
+              loading={loading}
+            />
+          )}
+          <details className="rounded-lg border border-line bg-panel p-3">
+            <summary className="cursor-pointer text-sm font-medium">Paste a game (PGN)</summary>
+            <form onSubmit={openPgn} className="mt-3 space-y-2">
+              <textarea
+                aria-label="PGN text"
+                value={pgn}
+                onChange={(e) => setPgn(e.target.value)}
+                rows={6}
+                placeholder="1. e4 e5 2. Nf3 Nc6 …"
+                className="w-full rounded-md border border-line bg-bg p-2 font-mono text-xs"
+              />
+              {pgnError && (
+                <p role="alert" className="text-sm text-blunder">
+                  {pgnError}
+                </p>
+              )}
+              <button
+                type="submit"
+                disabled={!pgn.trim()}
+                className="rounded-md border border-line px-3 py-1.5 text-sm font-medium disabled:opacity-50"
+              >
+                Open game
+              </button>
+            </form>
+          </details>
+        </aside>
+
+        <main>
+          {selected ? (
+            <GameViewer key={selected.id} game={selected} />
+          ) : (
+            <div className="rounded-lg border border-dashed border-line px-6 py-20 text-center text-muted">
+              {results
+                ? "Pick a game to replay it."
+                : "Enter your Chess.com username, or paste a PGN from Lichess or anywhere else."}
+            </div>
+          )}
+        </main>
+      </div>
+
+      <footer className="mt-10 text-xs text-muted">
+        Analysis by{" "}
+        <a className="underline" href="https://github.com/nmrugg/stockfish.js">
+          Stockfish.js
+        </a>{" "}
+        (<a className="underline" href="/engine/Copying.txt">GPL-3.0</a>), running on your device. Not
+        affiliated with Chess.com.
+      </footer>
+    </div>
+  );
+}
