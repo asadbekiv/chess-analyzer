@@ -1,9 +1,12 @@
 import type { NextConfig } from "next";
 
+// GitHub Pages serves the site from /<repository>; the deploy workflow sets
+// this. It is empty for local development.
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  output: "export",
+  basePath,
   turbopack: {
     rules: {
       "*.css": {

@@ -18,6 +18,11 @@ Then open http://localhost:3000.
 - `src/lib/analysis.ts` turns engine scores into accuracy, inaccuracies, mistakes and blunders
 - `scripts/copy-engine.mjs` copies the engine into `public/engine` before `dev` and `build`
 
+## Deployment
+
+Every push to `main` publishes the site to GitHub Pages (`.github/workflows/deploy.yml`). This needs
+a public repository with **Settings → Pages → Source** set to **GitHub Actions**.
+
 ## Licence note
 
 Stockfish is GPL-3.0. Publishing this app with it included generally means releasing this app's

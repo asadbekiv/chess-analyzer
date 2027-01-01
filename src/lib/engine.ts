@@ -1,4 +1,5 @@
 import { Chess } from "chess.js";
+import { assetUrl } from "./assets";
 
 /** Always from White's point of view. `mate: 0` never occurs; see `over`. */
 export type Score =
@@ -12,7 +13,7 @@ export interface Evaluation {
   bestMove?: string;
 }
 
-const ENGINE_URL = "/engine/stockfish-19-lite-single.js";
+const ENGINE_URL = assetUrl("/engine/stockfish-19-lite-single.js");
 
 /** Stockfish in a Web Worker. Evaluate one position at a time. */
 export class Engine {

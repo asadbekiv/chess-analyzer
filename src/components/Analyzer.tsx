@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { fetchArchives, fetchMonth, type GameSummary } from "@/lib/chesscom";
+import { assetUrl } from "@/lib/assets";
 import { gameFromPgn } from "@/lib/game";
 import { GameList } from "./GameList";
 import { GameViewer } from "./GameViewer";
@@ -163,7 +164,8 @@ export function Analyzer() {
         <a className="underline" href="https://github.com/nmrugg/stockfish.js">
           Stockfish.js
         </a>{" "}
-        (<a className="underline" href="/engine/Copying.txt">GPL-3.0</a>), running on your device. Not
+        (<a className="underline" href={assetUrl("/engine/Copying.txt")}>GPL-3.0</a>), running on your
+        device. Not
         affiliated with Chess.com.
       </footer>
     </div>
