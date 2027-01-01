@@ -180,7 +180,7 @@ export function Analyzer() {
               <div hidden={selected !== null}>
                 <ReportPanel
                   games={results.games}
-                  onOpenMoment={(game, moment) => setSelected({ game, moment })}
+                  onOpenGame={(game, moment) => setSelected({ game, moment })}
                 />
               </div>
             )}

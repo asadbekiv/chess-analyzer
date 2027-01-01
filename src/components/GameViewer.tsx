@@ -6,6 +6,7 @@ import type { Color, GameSummary } from "@/lib/chesscom";
 import { findBookLine, type BookLine } from "@/lib/book";
 import { classifyMove, MOVE_CLASSES, type ClassifiedMove, type MoveClass } from "@/lib/classify";
 import { explainMove } from "@/lib/explain";
+import { gameRating } from "@/lib/rating";
 import { runOnEngines, type Evaluation } from "@/lib/engine";
 import { parsePgn, uciToSan, type ParsedGame } from "@/lib/game";
 import { formatScore, winPercent } from "@/lib/analysis";
@@ -265,7 +266,12 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
           )
         )}
         {done && (
-          <Summary game={game} colors={plies.map((p) => p.color)} moves={moves} onShow={showNext} />
+          <Summary
+            game={game}
+            colors={plies.map((p) => p.color)}
+            moves={moves}
+            onShow={showNext}
+          />
         )}
         {book.name && <p className="text-sm text-muted">{book.name}</p>}
 
@@ -322,12 +328,19 @@ interface SummaryProps {
 function Summary({ game, colors, moves, onShow }: SummaryProps) {
   const sides = (["w", "b"] as const).map((color) => {
     const own = moves.filter((m, i) => m !== undefined && colors[i] === color) as ClassifiedMove[];
+    const player = color === "w" ? game.white : game.black;
+    const accuracy = own.length
+      ? own.reduce((sum, m) => sum + m.accuracy, 0) / own.length
+      : undefined;
     return {
       color,
-      name: color === "w" ? game.white.name : game.black.name,
-      accuracy: own.length
-        ? `${Math.round(own.reduce((sum, m) => sum + m.accuracy, 0) / own.length)}%`
-        : "–",
+      name: player.name,
+      accuracy: accuracy === undefined ? "–" : `${Math.round(accuracy)}%`,
+      // Wait for the whole game: the number would jump around while moves come in.
+      rating:
+        accuracy !== undefined && moves.every((m) => m !== undefined)
+          ? gameRating(accuracy, own.length, player.rating)
+          : undefined,
       count: (type: MoveClass) => own.filter((m) => m.class === type).length,
     };
   });
@@ -351,6 +364,17 @@ function Summary({ game, colors, moves, onShow }: SummaryProps) {
           {sides.map((s) => (
             <td key={s.color} className="px-3 py-1.5 text-right font-semibold">
               {s.accuracy}
+            </td>
+          ))}
+        </tr>
+        <tr>
+          <th scope="row" className="px-3 pb-2 text-left font-normal">
+            Game rating
+            <span className="block text-xs text-muted">estimate</span>
+          </th>
+          {sides.map((s) => (
+            <td key={s.color} className="px-3 pb-2 text-right align-top font-semibold">
+              {s.rating ?? "–"}
             </td>
           ))}
         </tr>
