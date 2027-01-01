@@ -22,11 +22,20 @@ interface ApiGame {
   black: ApiPlayer;
 }
 
+export interface GamePlayer {
+  name: string;
+  rating?: number;
+  /** Their Chess.com username, when they have one. */
+  account?: string;
+}
+
 export interface GameSummary {
   id: string;
   pgn: string;
-  white: { name: string; rating?: number };
-  black: { name: string; rating?: number };
+  /** What the game was part of, for the example game. */
+  event?: string;
+  white: GamePlayer;
+  black: GamePlayer;
   /** Which side the searched player had; absent for pasted games. */
   playerColor?: Color;
   outcome?: Outcome;
@@ -115,8 +124,8 @@ function toSummary(g: ApiGame, username: string): GameSummary {
   return {
     id: g.url,
     pgn: g.pgn!,
-    white: { name: g.white.username, rating: g.white.rating },
-    black: { name: g.black.username, rating: g.black.rating },
+    white: { name: g.white.username, rating: g.white.rating, account: g.white.username },
+    black: { name: g.black.username, rating: g.black.rating, account: g.black.username },
     playerColor,
     outcome: result === "win" ? "win" : DRAWS.has(result) ? "draw" : "loss",
     result,

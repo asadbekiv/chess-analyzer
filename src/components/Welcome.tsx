@@ -1,15 +1,7 @@
 "use client";
 
 import { Board } from "./Board";
-import { BoardBadge } from "./MoveBadge";
-
-/** Morphy's "Opera Game", Paris 1858, one of the best-known games ever played. */
-export const EXAMPLE_PGN = `[White "Paul Morphy"]
-[Black "Duke Karl and Count Isouard"]
-
-1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6
-9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6
-15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8# 1-0`;
+import { BoardBadge, MOVE_STYLE } from "./MoveBadge";
 
 const STEPS = [
   {
@@ -26,7 +18,9 @@ const STEPS = [
   },
 ];
 
-const HIGHLIGHTS = { d8: "#2f7d3b99", d1: "#2f7d3b99" };
+/** 50. Nxe6 from the example game, which holds the balance. */
+const POSITION = "8/3Q2bk/4N2p/p5p1/P5P1/1P5P/3p1PK1/4q3 b - - 0 50";
+const HIGHLIGHTS = { d8: `${MOVE_STYLE.great.color}99`, e6: `${MOVE_STYLE.great.color}99` };
 
 export function Welcome({ search, onExample }: { search: React.ReactNode; onExample: () => void }) {
   return (
@@ -39,8 +33,11 @@ export function Welcome({ search, onExample }: { search: React.ReactNode; onExam
           Free, with no account. Everything is analyzed on your own device.
         </p>
         {search}
-        <button onClick={onExample} className="font-semibold underline underline-offset-4">
-          Or try a famous game
+        <button
+          onClick={onExample}
+          className="text-left font-semibold underline underline-offset-4"
+        >
+          Or see the game that made Sindarov world champion
         </button>
       </div>
       <div className="card p-2 sm:p-4">
@@ -50,12 +47,12 @@ export function Welcome({ search, onExample }: { search: React.ReactNode; onExam
             highlights={HIGHLIGHTS}
             options={{
               id: "welcome",
-              position: "1n1Rkb1r/p4ppp/4q3/4p1B1/4P3/8/PPP2PPP/2K5 b - - 0 1",
+              position: POSITION,
               allowDragging: false,
               allowDrawingArrows: false,
             }}
           />
-          <BoardBadge square="d8" type="best" orientation="white" />
+          <BoardBadge square="e6" type="great" orientation="white" />
         </div>
       </div>
       <ol className="grid gap-3 sm:grid-cols-3 lg:col-span-2">

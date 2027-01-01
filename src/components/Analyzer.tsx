@@ -4,13 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import { rememberAccount } from "@/lib/accounts";
 import { fetchArchives, fetchMonth, type GameSummary } from "@/lib/chesscom";
 import { assetUrl } from "@/lib/assets";
+import { exampleGame } from "@/lib/example";
 import { gameFromPgn } from "@/lib/game";
 import { GameList } from "./GameList";
 import { GameViewer } from "./GameViewer";
 import { Nav, type View } from "./Nav";
 import { ReportPanel } from "./ReportPanel";
 import { SearchBar } from "./SearchBar";
-import { EXAMPLE_PGN, Welcome } from "./Welcome";
+import { Welcome } from "./Welcome";
 import type { Moment } from "@/lib/report";
 
 interface Selection {
@@ -148,9 +149,7 @@ export function Analyzer() {
           </div>
         )}
         <div hidden={!!playing} className="mx-auto max-w-6xl space-y-3 px-3 py-4 sm:px-6 lg:py-6">
-          {view === "home" && (
-            <Welcome search={searchBar} onExample={() => open(gameFromPgn(EXAMPLE_PGN))} />
-          )}
+          {view === "home" && <Welcome search={searchBar} onExample={() => open(exampleGame())} />}
           {view === "games" && (
             <>
               <h2 className="text-2xl font-bold tracking-tight">Games</h2>

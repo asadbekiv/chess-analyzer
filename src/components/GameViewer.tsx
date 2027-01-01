@@ -176,6 +176,7 @@ function Viewer({ game, moment, active, onBack, parsed }: Props & { parsed: Pars
   }
   const turn = (last?.after ?? startFen).split(" ")[1];
   const gameType = [
+    game.event,
     game.timeClass && game.timeClass[0].toUpperCase() + game.timeClass.slice(1),
     timeControl && describeTimeControl(timeControl),
   ]

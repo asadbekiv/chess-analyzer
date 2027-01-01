@@ -86,16 +86,17 @@ export function gameFromPgn(pgn: string): GameSummary {
   chess.loadPgn(pgn.trim());
   if (chess.history().length === 0) throw new Error("No moves found");
   const h = chess.getHeaders();
-  const player = (side: "White" | "Black") => ({
-    name: h[side] && h[side] !== "?" ? h[side] : side,
-    rating: Number(h[`${side}Elo`]) || undefined,
-  });
+  const url = h.Link?.startsWith("https://www.chess.com/") ? h.Link : undefined;
+  const player = (side: "White" | "Black") => {
+    const name = h[side] && h[side] !== "?" ? h[side] : side;
+    return { name, rating: Number(h[`${side}Elo`]) || undefined, account: url && name };
+  };
   return {
     id: `pgn-${Date.now()}`,
     pgn: pgn.trim(),
     white: player("White"),
     black: player("Black"),
-    url: h.Link?.startsWith("https://www.chess.com/") ? h.Link : undefined,
+    url,
   };
 }
 
