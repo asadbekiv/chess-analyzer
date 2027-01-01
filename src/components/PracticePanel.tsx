@@ -14,7 +14,9 @@ import {
 } from "@/lib/practice";
 import type { ErrorKind, Moment } from "@/lib/report";
 import type { GameSummary } from "@/lib/chesscom";
+import { playMoveSound } from "@/lib/sound";
 import { MOVE_STYLE, MoveBadge } from "./MoveBadge";
+import { SoundToggle } from "./SoundToggle";
 
 const CONSEQUENCE: Record<ErrorKind, string> = {
   material: ", which lost material",
@@ -88,9 +90,12 @@ export function PracticePanel({ puzzles, onExit, onOpenMoment }: Props) {
         >
           ← Your report
         </button>
-        <p className="text-sm text-muted">
-          {solvedHere} of {puzzles.length} solved
-        </p>
+        <div className="flex items-center gap-3">
+          <p className="text-sm text-muted">
+            {solvedHere} of {puzzles.length} solved
+          </p>
+          <SoundToggle />
+        </div>
       </div>
       {queue.length > 0 ? (
         <PuzzleView
@@ -153,6 +158,7 @@ function PuzzleView({ puzzle, check, onSolved, onNext, onOpenMoment }: PuzzlePro
   function play(source: string, target: string): boolean {
     const move = canMove ? tryMove(fen, source, target) : null;
     if (!move) return false;
+    playMoveSound(move.san);
     setPicked(null);
     setAttempt(move);
     void judge(move);

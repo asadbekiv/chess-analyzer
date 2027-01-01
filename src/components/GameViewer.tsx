@@ -10,7 +10,9 @@ import { parsePgn, uciToSan, type ParsedGame } from "@/lib/game";
 import { formatScore, winPercent } from "@/lib/analysis";
 import type { Moment } from "@/lib/report";
 import { MOVE_STYLE, MoveBadge } from "./MoveBadge";
+import { playMoveSound } from "@/lib/sound";
 import { MoveList } from "./MoveList";
+import { SoundToggle } from "./SoundToggle";
 
 /** Strong enough to catch club-level mistakes, quick enough for a whole game. */
 const DEPTH = 14;
@@ -64,6 +66,14 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
   }, [plies.length]);
 
   useEffect(() => () => job.current?.abort(), []);
+
+  // However the board got to a new move: buttons, keys or the move list.
+  const heard = useRef(at);
+  useEffect(() => {
+    if (heard.current === at) return;
+    heard.current = at;
+    playMoveSound(at > 0 ? plies[at - 1].san : "");
+  }, [at, plies]);
 
   const moves = useMemo(
     () => plies.map((_, i) => classifyMove(plies, evals, i, book.length)),
@@ -173,6 +183,7 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
           >
             Flip
           </button>
+          <SoundToggle />
         </div>
       </div>
 
