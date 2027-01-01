@@ -14,7 +14,7 @@ import {
 } from "@/lib/practice";
 import type { Moment } from "@/lib/report";
 import type { GameSummary } from "@/lib/chesscom";
-import { BOARD_COLORS } from "@/lib/board";
+import { ARROW_COLOR, BOARD_COLORS } from "@/lib/board";
 import { playMoveSound } from "@/lib/sound";
 import { MOVE_STYLE, MoveBadge } from "./MoveBadge";
 import { SoundToggle } from "./SoundToggle";
@@ -217,7 +217,7 @@ function PuzzleView({ puzzle, check, onSolved, onNext, onOpenMoment }: PuzzlePro
               squareStyles: styles,
               arrows:
                 status === "revealed"
-                  ? [{ startSquare: from, endSquare: to, color: MOVE_STYLE.best.color }]
+                  ? [{ startSquare: from, endSquare: to, color: ARROW_COLOR }]
                   : [],
               ...BOARD_COLORS,
             }}

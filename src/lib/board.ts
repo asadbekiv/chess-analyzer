@@ -12,6 +12,9 @@ const label: CSSProperties = {
   userSelect: "none",
 };
 
+/** Shows the better move. Blue, because green gets lost on the green squares. */
+export const ARROW_COLOR = "#1565d8";
+
 /** The same board everywhere, in both themes. */
 export const BOARD_COLORS = {
   darkSquareStyle: { backgroundColor: DARK },

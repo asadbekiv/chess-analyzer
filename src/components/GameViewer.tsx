@@ -12,7 +12,7 @@ import { parsePgn, uciToSan, type ParsedGame } from "@/lib/game";
 import { formatScore, winPercent } from "@/lib/analysis";
 import type { Moment } from "@/lib/report";
 import { BoardBadge, MOVE_STYLE, MoveBadge } from "./MoveBadge";
-import { BOARD_COLORS } from "@/lib/board";
+import { ARROW_COLOR, BOARD_COLORS } from "@/lib/board";
 import { playMoveSound } from "@/lib/sound";
 import { MoveList } from "./MoveList";
 import { SoundToggle } from "./SoundToggle";
@@ -139,7 +139,7 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
     ? Object.fromEntries([last.from, last.to].map((s) => [s, { backgroundColor: highlight }]))
     : {};
   const arrows = better
-    ? [{ startSquare: better.slice(0, 2), endSquare: better.slice(2, 4), color: MOVE_STYLE.best.color }]
+    ? [{ startSquare: better.slice(0, 2), endSquare: better.slice(2, 4), color: ARROW_COLOR }]
     : [];
 
   /** Goes to the next move of this kind by this side, wrapping around. */
