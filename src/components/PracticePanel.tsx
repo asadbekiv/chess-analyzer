@@ -16,6 +16,7 @@ import type { GameSummary } from "@/lib/chesscom";
 import { playMoveSound } from "@/lib/sound";
 import { ARROW_COLOR, Board } from "./Board";
 import { MOVE_STYLE, MoveBadge } from "./MoveBadge";
+import { ResizableColumn, ResizeHandle } from "./ResizableBoard";
 import { SoundToggle } from "./SoundToggle";
 
 interface Props {
@@ -200,8 +201,8 @@ function PuzzleView({ puzzle, check, onSolved, onNext, onOpenMoment }: PuzzlePro
 
   return (
     <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_22rem]">
-      <div className="card mx-auto w-full max-w-[min(42rem,100dvh-7rem)] p-2 sm:p-3">
-        <div className="board">
+      <ResizableColumn className="card p-2 sm:p-5">
+        <div className="board relative">
           <Board
             orientation={ply.color === "w" ? "white" : "black"}
             highlights={highlights}
@@ -221,8 +222,9 @@ function PuzzleView({ puzzle, check, onSolved, onNext, onOpenMoment }: PuzzlePro
                   : [],
             }}
           />
+          <ResizeHandle />
         </div>
-      </div>
+      </ResizableColumn>
 
       <div className="tile space-y-4">
         <div>

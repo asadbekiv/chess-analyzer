@@ -19,6 +19,7 @@ import { Paint } from "./Paint";
 import { PlayerBar } from "./PlayerBar";
 import { MoveList } from "./MoveList";
 import { PracticePanel } from "./PracticePanel";
+import { ResizableColumn, ResizeHandle } from "./ResizableBoard";
 import { SoundToggle } from "./SoundToggle";
 
 /** Strong enough to catch club-level mistakes, quick enough for a whole game. */
@@ -220,70 +221,72 @@ function Viewer({ game, moment, active, onBack, parsed }: Props & { parsed: Pars
 
   return (
     <div className="lg:grid lg:h-dvh lg:grid-cols-[minmax(0,1fr)_24rem] lg:grid-rows-[minmax(0,1fr)_auto]">
-      {/* On computers, the board is as large as the window's height allows. */}
-      <div
-        ref={board}
-        className="mx-auto flex w-full max-w-2xl flex-col justify-center gap-2 py-3 sm:px-4 lg:row-span-2 lg:max-w-[max(24rem,100dvh-10rem)]"
-      >
-        <div className="flex items-center gap-2 px-3 sm:px-0">
-          <button
-            onClick={onBack}
-            className="shrink-0 rounded-lg bg-raised px-3 py-2 text-sm font-semibold"
-          >
-            ←<span className="max-sm:sr-only"> Back</span>
-          </button>
-          <p className="min-w-0 flex-1 truncate text-sm text-muted">{gameType}</p>
-          <div className="flex shrink-0 gap-2">
+      {/* On computers, the board is as large as the window's height allows, until it's resized. */}
+      <div ref={board} className="lg:row-span-2 lg:flex lg:min-h-0 lg:overflow-y-auto">
+        <ResizableColumn className="my-auto flex flex-col gap-2 py-3 sm:px-5">
+          <div className="flex items-center gap-2 px-3 sm:px-0">
             <button
-              onClick={() => setOrientation(top)}
-              className="flex items-center gap-2 rounded-lg bg-raised px-3 py-2 text-sm font-semibold"
+              onClick={onBack}
+              className="shrink-0 rounded-lg bg-raised px-3 py-2 text-sm font-semibold"
             >
-              <svg
-                aria-hidden
-                viewBox="0 0 24 24"
-                className="size-5 text-mark"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M7 20V4M3 8l4-4 4 4M17 4v16M13 16l4 4 4-4" />
-              </svg>
-              Flip
+              ←<span className="max-sm:sr-only"> Back</span>
             </button>
-            <SoundToggle />
+            <p className="min-w-0 flex-1 truncate text-sm text-muted">{gameType}</p>
+            <div className="flex shrink-0 gap-2">
+              <button
+                onClick={() => setOrientation(top)}
+                className="flex items-center gap-2 rounded-lg bg-raised px-3 py-2 text-sm font-semibold"
+              >
+                <svg
+                  aria-hidden
+                  viewBox="0 0 24 24"
+                  className="size-5 text-mark"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M7 20V4M3 8l4-4 4 4M17 4v16M13 16l4 4 4-4" />
+                </svg>
+                Flip
+              </button>
+              <SoundToggle />
+            </div>
           </div>
-        </div>
-        <div className="px-3 sm:px-0">
-          <PlayerBar game={game} color={top} clock={clockOf(top)} toMove={turn === top[0]} />
-        </div>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <EvalBar evaluation={current} orientation={orientation} />
-          <div className="board relative min-w-0 sm:flex-1">
-            <Board
-              orientation={orientation}
-              highlights={highlights}
-              options={{
-                id: "replay",
-                position: last?.after ?? startFen,
-                allowDragging: false,
-                allowDrawingArrows: false,
-                animationDurationInMs: 150,
-                arrows,
-              }}
+          <div className="px-3 sm:px-0">
+            <PlayerBar game={game} color={top} clock={clockOf(top)} toMove={turn === top[0]} />
+          </div>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <EvalBar evaluation={current} orientation={orientation} />
+            <div className="board relative min-w-0 sm:flex-1">
+              <Board
+                orientation={orientation}
+                highlights={highlights}
+                options={{
+                  id: "replay",
+                  position: last?.after ?? startFen,
+                  allowDragging: false,
+                  allowDrawingArrows: false,
+                  animationDurationInMs: 150,
+                  arrows,
+                }}
+              />
+              {last && type && (
+                <BoardBadge square={last.to} type={type} orientation={orientation} />
+              )}
+              <ResizeHandle />
+            </div>
+          </div>
+          <div className="px-3 sm:px-0">
+            <PlayerBar
+              game={game}
+              color={orientation}
+              clock={clockOf(orientation)}
+              toMove={turn === orientation[0]}
             />
-            {last && type && <BoardBadge square={last.to} type={type} orientation={orientation} />}
           </div>
-        </div>
-        <div className="px-3 sm:px-0">
-          <PlayerBar
-            game={game}
-            color={orientation}
-            clock={clockOf(orientation)}
-            toMove={turn === orientation[0]}
-          />
-        </div>
+        </ResizableColumn>
       </div>
 
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-2 px-3 pb-3 sm:px-4 lg:col-start-2 lg:row-start-2 lg:flex-col-reverse lg:border-t lg:border-line lg:bg-panel lg:py-3">
