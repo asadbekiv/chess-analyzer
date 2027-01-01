@@ -103,7 +103,7 @@ export function Analyzer() {
         </form>
       </header>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
         <aside className={`space-y-4 ${selected ? "order-last lg:order-none" : ""}`}>
           {error && (
             <p role="alert" className="text-sm text-blunder">

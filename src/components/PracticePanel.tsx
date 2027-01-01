@@ -204,7 +204,7 @@ function PuzzleView({ puzzle, check, onSolved, onNext, onOpenMoment }: PuzzlePro
   const showAttempt = attempt && (status === "checking" || status === "solved");
 
   return (
-    <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,36rem)_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,36rem)_minmax(0,1fr)]">
       <div className="mx-auto w-full max-w-xl">
         <Chessboard
           options={{

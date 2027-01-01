@@ -6,18 +6,16 @@ import { preloadSounds, useSoundEnabled } from "@/lib/sound";
 export function SoundToggle() {
   const [enabled, setEnabled] = useSoundEnabled();
   useEffect(() => void preloadSounds(), []);
-  const label = enabled ? "Turn sound off" : "Turn sound on";
   return (
     <button
       onClick={() => setEnabled(!enabled)}
-      aria-label={label}
-      title={label}
-      className="flex items-center justify-center rounded-md border border-line bg-panel px-3 py-2"
+      title={enabled ? "Turn sound off" : "Turn sound on"}
+      className="flex items-center gap-2 rounded-md border border-accent bg-panel px-3 py-1.5 text-sm font-medium"
     >
       <svg
         aria-hidden
         viewBox="0 0 24 24"
-        className="size-5"
+        className="size-5 text-accent"
         fill="none"
         stroke="currentColor"
         strokeWidth="2"
@@ -31,6 +29,7 @@ export function SoundToggle() {
           <path d="M17 9.5l5 5M22 9.5l-5 5" />
         )}
       </svg>
+      {enabled ? "Sound on" : "Sound off"}
     </button>
   );
 }
