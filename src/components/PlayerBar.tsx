@@ -26,7 +26,7 @@ export function PlayerBar({ game, color, clock, toMove }: Props) {
       </p>
       {clock !== undefined && (
         <p
-          className={`rounded-full px-4 py-1.5 font-bold tabular-nums ${toMove ? "bg-accent text-accent-ink" : "bg-bg"}`}
+          className={`rounded-md px-3 py-1.5 font-bold tabular-nums ${toMove ? "bg-ink text-bg" : "bg-raised"}`}
         >
           <span className="sr-only">Time left: </span>
           {formatClock(clock)}
@@ -52,7 +52,7 @@ function Avatar({ name, onChessCom, color }: { name: string; onChessCom: boolean
 
   return (
     <span aria-hidden className="relative size-10 shrink-0">
-      <span className="flex size-full items-center justify-center overflow-hidden rounded-xl bg-bg font-bold">
+      <span className="flex size-full items-center justify-center overflow-hidden rounded-md bg-raised font-bold">
         {src ? (
           // eslint-disable-next-line @next/next/no-img-element -- a static site has no image optimizer
           <img

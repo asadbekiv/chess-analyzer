@@ -31,9 +31,13 @@ interface Props {
   game: GameSummary;
   /** A mistake found by the report, shown before this game is analyzed in full. */
   moment?: Moment;
+  /** Whether it's on screen, and so listens to the arrow keys. */
+  active: boolean;
+  onBack: () => void;
 }
 
-export function GameViewer({ game, moment }: Props) {
+export function GameViewer(props: Props) {
+  const { game } = props;
   const parsed = useMemo(() => {
     try {
       return parsePgn(game.pgn);
@@ -42,10 +46,10 @@ export function GameViewer({ game, moment }: Props) {
     }
   }, [game.pgn]);
   if (!parsed) return <p role="alert">This game&apos;s moves couldn&apos;t be read.</p>;
-  return <Viewer game={game} moment={moment} parsed={parsed} />;
+  return <Viewer {...props} parsed={parsed} />;
 }
 
-function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
+function Viewer({ game, moment, active, onBack, parsed }: Props & { parsed: ParsedGame }) {
   const { plies, startFen, timeControl } = parsed;
   /** Number of moves played on the board; 0 is the starting position. */
   const [at, setAt] = useState(moment?.at ?? 0);
@@ -56,11 +60,12 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [practicing, setPracticing] = useState(false);
+  const [tab, setTab] = useState<"analysis" | "moves">("analysis");
   const job = useRef<AbortController | null>(null);
   const board = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (practicing) return;
+    if (practicing || !active) return;
     function onKey(e: KeyboardEvent) {
       if (e.altKey || e.ctrlKey || e.metaKey) return;
       if (e.target instanceof HTMLElement && e.target.closest("input, textarea")) return;
@@ -76,7 +81,7 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [plies.length, practicing]);
+  }, [active, plies.length, practicing]);
 
   useEffect(() => () => job.current?.abort(), []);
 
@@ -199,36 +204,44 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
 
   if (practicing) {
     return (
-      <PracticePanel
-        puzzles={puzzles}
-        exitLabel="The game"
-        onExit={() => setPracticing(false)}
-        onOpenMoment={(_, m) => {
-          setPracticing(false);
-          setAt(m.at);
-        }}
-      />
+      <div className="mx-auto max-w-6xl px-3 py-4 sm:px-6 lg:py-6">
+        <PracticePanel
+          puzzles={puzzles}
+          exitLabel="The game"
+          onExit={() => setPracticing(false)}
+          onOpenMoment={(_, m) => {
+            setPracticing(false);
+            setAt(m.at);
+          }}
+        />
+      </div>
     );
   }
 
   return (
-    <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
-      {/* Stays in view beside the long column, on screens tall enough to show all of it. */}
+    <div className="lg:grid lg:h-dvh lg:grid-cols-[minmax(0,1fr)_24rem] lg:grid-rows-[minmax(0,1fr)_auto]">
+      {/* On computers, the board is as large as the window's height allows. */}
       <div
         ref={board}
-        className="card top-3 mx-auto w-full max-w-2xl space-y-2 p-2 sm:p-4 lg:[@media(min-height:54rem)]:sticky"
+        className="mx-auto flex w-full max-w-2xl flex-col justify-center gap-2 py-3 sm:px-4 lg:row-span-2 lg:max-w-[max(24rem,100dvh-10rem)]"
       >
-        <div className="flex items-center justify-between gap-3 pl-1">
-          <p className="text-sm text-muted">{gameType}</p>
+        <div className="flex items-center gap-2 px-3 sm:px-0">
+          <button
+            onClick={onBack}
+            className="shrink-0 rounded-lg bg-raised px-3 py-2 text-sm font-semibold"
+          >
+            ←<span className="max-sm:sr-only"> Back</span>
+          </button>
+          <p className="min-w-0 flex-1 truncate text-sm text-muted">{gameType}</p>
           <div className="flex shrink-0 gap-2">
             <button
               onClick={() => setOrientation(top)}
-              className="flex items-center gap-2 rounded-full border border-line px-3.5 py-2 text-sm font-semibold"
+              className="flex items-center gap-2 rounded-lg bg-raised px-3 py-2 text-sm font-semibold"
             >
               <svg
                 aria-hidden
                 viewBox="0 0 24 24"
-                className="size-5 text-accent"
+                className="size-5 text-mark"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="2"
@@ -242,7 +255,9 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
             <SoundToggle />
           </div>
         </div>
-        <PlayerBar game={game} color={top} clock={clockOf(top)} toMove={turn === top[0]} />
+        <div className="px-3 sm:px-0">
+          <PlayerBar game={game} color={top} clock={clockOf(top)} toMove={turn === top[0]} />
+        </div>
         <div className="flex flex-col gap-2 sm:flex-row">
           <EvalBar evaluation={current} orientation={orientation} />
           <div className="board relative min-w-0 sm:flex-1">
@@ -261,20 +276,25 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
             {last && type && <BoardBadge square={last.to} type={type} orientation={orientation} />}
           </div>
         </div>
-        <PlayerBar
-          game={game}
-          color={orientation}
-          clock={clockOf(orientation)}
-          toMove={turn === orientation[0]}
-        />
-        <div className="flex gap-2 pt-1">
+        <div className="px-3 sm:px-0">
+          <PlayerBar
+            game={game}
+            color={orientation}
+            clock={clockOf(orientation)}
+            toMove={turn === orientation[0]}
+          />
+        </div>
+      </div>
+
+      <div className="mx-auto flex w-full max-w-2xl flex-col gap-2 px-3 pb-3 sm:px-4 lg:col-start-2 lg:row-start-2 lg:flex-col-reverse lg:border-t lg:border-line lg:bg-panel lg:py-3">
+        <div className="flex gap-2">
           {nav.map(({ label, icon, to }) => (
             <button
               key={label}
               aria-label={label}
               onClick={() => setAt(to)}
               disabled={to < 0 || to > plies.length || to === at}
-              className="flex-1 rounded-full bg-accent py-3 text-accent-ink disabled:opacity-35"
+              className="flex-1 rounded-lg bg-raised py-3 hover:bg-soft disabled:opacity-40"
             >
               <svg
                 aria-hidden
@@ -291,7 +311,7 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
             </button>
           ))}
         </div>
-        <p aria-live="polite" className="min-h-10 px-1 pt-1 text-sm">
+        <p aria-live="polite" className="min-h-10 text-sm">
           {last && !type && last.spent !== undefined && (
             <>
               <strong>{last.san}</strong> took {formatSpent(last.spent)}.
@@ -317,83 +337,114 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
         </p>
       </div>
 
-      <div className="grid grid-cols-[2fr_3fr] gap-3 *:col-span-2">
-        {error && (
-          <p role="alert" className="tile text-sm text-blunder">
-            {error}
-          </p>
-        )}
-        {!done && (
-          <section className="tile tile-sky space-y-3">
-            <h3 className="text-2xl leading-tight font-extrabold tracking-tight">
-              {running ? "Checking every move" : "See how well this game was played"}
-            </h3>
-            {running ? (
-              <>
-                <progress
-                  aria-label="Analysis progress"
-                  className="h-2 w-full accent-[#26292d]"
-                  value={checked}
-                  max={plies.length + 1}
-                />
-                <p className="text-sm">
-                  {checked} of {plies.length + 1} positions checked
-                </p>
-              </>
-            ) : (
-              <button
-                onClick={analyze}
-                className="w-full rounded-full bg-[#1d1f22] px-5 py-3 font-bold text-white"
-              >
-                Analyze this game
-              </button>
-            )}
-          </section>
-        )}
-        {done && (
-          <>
-            <div className="grid grid-cols-2 gap-3">
-              <ScoreTiles game={game} plies={plies} moves={moves} />
-            </div>
-            <AdvantageGraph
-              game={game}
-              plies={plies}
-              moves={moves}
-              evals={evals}
-              at={at}
-              onSelect={jumpTo}
-            />
-            <TimeTile game={game} plies={plies} at={at} onSelect={jumpTo} />
-            <section className="tile sm:max-lg:col-span-1 xl:col-span-1">
-              <MoveCounts game={game} plies={plies} moves={moves} onShow={showNext} />
-            </section>
-          </>
-        )}
-        <section className={`tile ${done ? "sm:max-lg:col-span-1 xl:col-span-1" : ""}`}>
-          <h3 className="text-sm font-bold">{book.name ?? "Move list"}</h3>
-          <div className="mt-2">
-            <MoveList plies={plies} moves={moves} at={at} onSelect={setAt} />
-          </div>
-        </section>
-        {!done && <TimeTile game={game} plies={plies} at={at} onSelect={jumpTo} />}
-        {puzzles.length > 0 && (
-          <section className="tile tile-sky flex flex-wrap items-center justify-between gap-4">
-            <h3 className="text-2xl leading-tight font-extrabold tracking-tight">
-              Replay the {puzzles.length === 1 ? "position" : "positions"} you got wrong
-            </h3>
+      <div className="mx-auto w-full max-w-2xl px-3 sm:px-4 lg:col-start-2 lg:row-start-1 lg:flex lg:min-h-0 lg:flex-col lg:bg-panel lg:px-0 lg:[--tile:var(--raised)]">
+        <div role="tablist" aria-label="Game details" className="flex shrink-0">
+          {(["analysis", "moves"] as const).map((name) => (
             <button
-              onClick={() => setPracticing(true)}
-              className="rounded-full bg-[#1d1f22] px-6 py-3 font-bold text-white"
+              key={name}
+              role="tab"
+              id={`tab-${name}`}
+              aria-selected={tab === name}
+              aria-controls="game-details"
+              onClick={() => setTab(name)}
+              className={`flex-1 border-b-3 py-3 font-semibold -outline-offset-2 ${tab === name ? "border-mark" : "border-line text-muted hover:text-ink"}`}
             >
-              Practice {puzzles.length} {puzzles.length === 1 ? "mistake" : "mistakes"}
+              {name === "analysis" ? "Analysis" : "Moves"}
             </button>
-          </section>
-        )}
-        {game.url && (
-          <a href={game.url} target="_blank" rel="noreferrer" className="px-1 text-sm underline">
-            View on Chess.com
-          </a>
-        )}
+          ))}
+        </div>
+        <div
+          role="tabpanel"
+          id="game-details"
+          aria-labelledby={`tab-${tab}`}
+          className="space-y-3 py-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:px-3"
+        >
+          {error && (
+            <p role="alert" className="tile text-sm text-blunder">
+              {error}
+            </p>
+          )}
+          {tab === "moves" ? (
+            <section className="tile">
+              <h3 className="text-sm font-bold">{book.name ?? "Every move"}</h3>
+              <div className="mt-2">
+                <MoveList plies={plies} moves={moves} at={at} onSelect={setAt} />
+              </div>
+            </section>
+          ) : (
+            <>
+              {!done && (
+                <section className="tile space-y-3">
+                  <h3 className="text-xl leading-tight font-bold tracking-tight">
+                    {running ? "Checking every move" : "See how well this game was played"}
+                  </h3>
+                  {running ? (
+                    <>
+                      <progress
+                        aria-label="Analysis progress"
+                        className="h-2 w-full accent-mark"
+                        value={checked}
+                        max={plies.length + 1}
+                      />
+                      <p className="text-sm">
+                        {checked} of {plies.length + 1} positions checked
+                      </p>
+                    </>
+                  ) : (
+                    <button
+                      onClick={analyze}
+                      className="w-full rounded-lg bg-accent px-5 py-3 font-bold text-accent-ink"
+                    >
+                      Analyze this game
+                    </button>
+                  )}
+                </section>
+              )}
+              {done && (
+                <>
+                  <div className="grid grid-cols-2 gap-3">
+                    <ScoreTiles game={game} plies={plies} moves={moves} />
+                  </div>
+                  <AdvantageGraph
+                    game={game}
+                    plies={plies}
+                    moves={moves}
+                    evals={evals}
+                    at={at}
+                    onSelect={jumpTo}
+                  />
+                  <section className="tile">
+                    <MoveCounts game={game} plies={plies} moves={moves} onShow={showNext} />
+                  </section>
+                </>
+              )}
+              {puzzles.length > 0 && (
+                <section className="tile flex flex-wrap items-center justify-between gap-4">
+                  <h3 className="text-xl leading-tight font-bold tracking-tight">
+                    Replay the {puzzles.length === 1 ? "position" : "positions"} you got wrong
+                  </h3>
+                  <button
+                    onClick={() => setPracticing(true)}
+                    className="rounded-lg bg-accent px-6 py-3 font-bold text-accent-ink"
+                  >
+                    Practice {puzzles.length} {puzzles.length === 1 ? "mistake" : "mistakes"}
+                  </button>
+                </section>
+              )}
+              <TimeTile game={game} plies={plies} at={at} onSelect={jumpTo} />
+              {game.url && (
+                <a
+                  href={game.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="px-1 text-sm underline"
+                >
+                  View on Chess.com
+                </a>
+              )}
+            </>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -406,7 +457,7 @@ function EvalBar({ evaluation, orientation }: { evaluation?: Evaluation; orienta
   const direction =
     orientation === "white" ? "flex-row sm:flex-col-reverse" : "flex-row-reverse sm:flex-col";
   return (
-    <div className="flex items-center gap-2 sm:w-9 sm:flex-col sm:gap-1">
+    <div className="flex items-center gap-2 px-3 sm:w-9 sm:px-0 sm:flex-col sm:gap-1">
       <div
         aria-hidden
         className={`flex h-3 flex-1 overflow-hidden rounded-sm border border-line sm:h-auto sm:w-4 ${direction} ${evaluation ? "" : "opacity-30"}`}

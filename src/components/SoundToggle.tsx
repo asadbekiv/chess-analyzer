@@ -10,12 +10,12 @@ export function SoundToggle() {
     <button
       onClick={() => setEnabled(!enabled)}
       title={enabled ? "Turn sound off" : "Turn sound on"}
-      className="flex items-center gap-2 rounded-full border border-line px-3.5 py-2 text-sm font-semibold"
+      className="flex items-center gap-2 rounded-lg bg-raised px-3 py-2 text-sm font-semibold"
     >
       <svg
         aria-hidden
         viewBox="0 0 24 24"
-        className="size-5 text-accent"
+        className="size-5 text-mark"
         fill="none"
         stroke="currentColor"
         strokeWidth="2"

@@ -1,10 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { Geist_Mono, Inter } from "next/font/google";
 import { THEME_SCRIPT } from "@/lib/theme-script";
 import "./globals.css";
 
-const jakarta = Plus_Jakarta_Sans({
-  variable: "--font-jakarta",
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
 });
 
@@ -20,11 +20,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  // Matches the page, so the phone's status bar blends in.
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#eeeff0" },
-    { media: "(prefers-color-scheme: dark)", color: "#131416" },
-  ],
+  // Matches the top bar, so the phone's status bar blends in.
+  themeColor: "#1d1c1a",
   // Both themes are our own, so browsers shouldn't make one up.
   colorScheme: "light dark",
 };
@@ -35,7 +32,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       // The theme script changes this element before React starts.
       suppressHydrationWarning
-      className={`${jakarta.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${inter.variable} ${geistMono.variable} h-full antialiased`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />

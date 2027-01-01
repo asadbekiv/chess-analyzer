@@ -1,38 +1,42 @@
 @import "tailwindcss";
 
 /* layout.tsx sets data-theme before the page is first drawn. */
-:root {
+:root,
+[data-theme="dark"] {
   /* "only" stops phone browsers from recoloring the page, and the board with it. */
-  color-scheme: only light;
-  --bg: #eeeff0;
-  --panel: #ffffff;
-  --line: #d9dbde;
-  --ink: #1d1f22;
-  --muted: #5a5f66;
-  --accent: #26292d;
-  --accent-ink: #ffffff;
-  --blunder: #b3261e;
-  --deep: #26292d;
-  --soft: #d5d8dc;
+  color-scheme: only dark;
+  --bg: #262522;
+  --panel: #1d1c1a;
+  --raised: #33312d;
+  --line: #45423d;
+  --ink: #f0eeea;
+  --muted: #b9b5ae;
+  --accent: #ffd84d;
+  --accent-ink: #211d10;
+  /* The accent where it's drawn or written on the page itself. */
+  --mark: #ffd84d;
+  --blunder: #ff8a80;
+  --soft: #55514a;
 }
 
-[data-theme="dark"] {
-  color-scheme: only dark;
-  --bg: #131416;
-  --panel: #1f2124;
-  --line: #383b40;
-  --ink: #f0f1f2;
-  --muted: #a6abb1;
-  --accent: #eceef0;
-  --accent-ink: #1d1f22;
-  --blunder: #ff8a80;
-  --deep: #383c42;
-  --soft: #4b5057;
+[data-theme="light"] {
+  color-scheme: only light;
+  --bg: #f5f4f2;
+  --panel: #ffffff;
+  --raised: #e7e5e1;
+  --line: #d8d5d0;
+  --ink: #22211e;
+  --muted: #5f5b55;
+  --mark: #34322e;
+  --blunder: #b3261e;
+  --soft: #d3d0ca;
 }
 
 @theme inline {
   --color-bg: var(--bg);
   --color-panel: var(--panel);
+  --color-raised: var(--raised);
+  --color-mark: var(--mark);
   --color-line: var(--line);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
@@ -40,41 +44,25 @@
   --color-accent-ink: var(--accent-ink);
   --color-blunder: var(--blunder);
   --color-soft: var(--soft);
-  --font-sans: var(--font-jakarta);
+  --font-sans: var(--font-inter);
   --font-mono: var(--font-geist-mono);
 }
 
-/* A rounded surface that groups related content, without padding. */
+/* A surface that groups related content, without padding. */
 @utility card {
-  border-radius: 1.5rem;
+  border-radius: 0.625rem;
   background: var(--panel);
 }
 
+/* The same with padding. A container can set --tile to change the surface inside it. */
 @utility tile {
-  border-radius: 1.5rem;
-  background: var(--panel);
-  padding: 1rem 1.125rem;
-  @media (width >= 40rem) {
-    padding: 1.25rem 1.5rem;
-  }
-}
-
-/* The colored tiles are the same in both themes, apart from a lift in the dark. */
-@utility tile-deep {
-  background: var(--deep);
-  color: #ffffff;
-}
-@utility tile-sun {
-  background: #ffd84d;
-  color: #1d1f22;
-}
-@utility tile-sky {
-  background: #cfe1fb;
-  color: #1d1f22;
+  border-radius: 0.625rem;
+  background: var(--tile, var(--panel));
+  padding: 0.875rem 1rem;
 }
 
 .board {
-  --board-radius: 0.375rem;
+  --board-radius: 0.25rem;
 }
 
 /* iPhones zoom the whole page in when a smaller field is tapped. */
@@ -92,7 +80,7 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--mark);
   outline-offset: 2px;
 }
 

@@ -81,7 +81,7 @@ export function PracticePanel({ puzzles, exitLabel, onExit, onOpenMoment }: Prop
       <div className="flex flex-wrap items-center justify-between gap-3">
         <button
           onClick={onExit}
-          className="rounded-full border border-line bg-panel px-3 py-1.5 text-sm font-medium"
+          className="rounded-lg border border-line bg-panel px-3 py-1.5 text-sm font-medium"
         >
           ← {exitLabel}
         </button>
@@ -110,7 +110,7 @@ export function PracticePanel({ puzzles, exitLabel, onExit, onOpenMoment }: Prop
           </p>
           <button
             onClick={restart}
-            className="mt-4 rounded-full bg-accent px-4 py-2 font-medium text-accent-ink"
+            className="mt-4 rounded-lg bg-accent px-4 py-2 font-medium text-accent-ink"
           >
             Practice again
           </button>
@@ -199,8 +199,8 @@ function PuzzleView({ puzzle, check, onSolved, onNext, onOpenMoment }: PuzzlePro
   const showAttempt = attempt && (status === "checking" || status === "solved");
 
   return (
-    <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
-      <div className="card mx-auto w-full max-w-2xl p-2 sm:p-4">
+    <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="card mx-auto w-full max-w-[min(42rem,100dvh-7rem)] p-2 sm:p-3">
         <div className="board">
           <Board
             orientation={ply.color === "w" ? "white" : "black"}
@@ -226,7 +226,7 @@ function PuzzleView({ puzzle, check, onSolved, onNext, onOpenMoment }: PuzzlePro
 
       <div className="tile space-y-4">
         <div>
-          <h2 className="text-2xl font-extrabold tracking-tight">{side} to move</h2>
+          <h2 className="text-2xl font-bold tracking-tight">{side} to move</h2>
           <p className="text-sm text-muted">
             Move {moveNumber(ply)} of your game against {opponent}. You went wrong here. Find a
             better move.
@@ -284,13 +284,13 @@ function PuzzleView({ puzzle, check, onSolved, onNext, onOpenMoment }: PuzzlePro
             <>
               <button
                 onClick={onNext}
-                className="rounded-full bg-accent px-4 py-2 font-medium text-accent-ink"
+                className="rounded-lg bg-accent px-4 py-2 font-medium text-accent-ink"
               >
                 Next puzzle
               </button>
               <button
                 onClick={() => onOpenMoment(game, moment)}
-                className="rounded-full border border-line bg-panel px-4 py-2"
+                className="rounded-lg bg-raised px-4 py-2 font-medium"
               >
                 See it in the game
               </button>
@@ -300,21 +300,21 @@ function PuzzleView({ puzzle, check, onSolved, onNext, onOpenMoment }: PuzzlePro
               <button
                 onClick={() => setHinted(true)}
                 disabled={hinted || status === "checking"}
-                className="rounded-full border border-line bg-panel px-4 py-2 disabled:opacity-50"
+                className="rounded-lg bg-raised px-4 py-2 font-medium disabled:opacity-50"
               >
                 Hint
               </button>
               <button
                 onClick={() => setStatus("revealed")}
                 disabled={status === "checking"}
-                className="rounded-full border border-line bg-panel px-4 py-2 disabled:opacity-50"
+                className="rounded-lg bg-raised px-4 py-2 font-medium disabled:opacity-50"
               >
                 Show answer
               </button>
               <button
                 onClick={onNext}
                 disabled={status === "checking"}
-                className="rounded-full border border-line bg-panel px-4 py-2 disabled:opacity-50"
+                className="rounded-lg bg-raised px-4 py-2 font-medium disabled:opacity-50"
               >
                 Skip
               </button>

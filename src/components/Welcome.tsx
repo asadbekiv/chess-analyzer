@@ -15,37 +15,32 @@ const STEPS = [
   {
     title: "Load your games",
     text: "Enter your Chess.com username above, or paste a PGN from anywhere.",
-    style: "tile-deep",
   },
   {
     title: "See every move judged",
     text: "From brilliant to blunder, with the better move shown on the board.",
-    style: "tile-sun",
   },
   {
     title: "Practice your mistakes",
     text: "Get a report on your habits and replay the positions you got wrong.",
-    style: "tile-sky",
   },
 ];
 
 const HIGHLIGHTS = { d8: "#2f7d3b99", d1: "#2f7d3b99" };
 
-export function Welcome({ onExample }: { onExample: () => void }) {
+export function Welcome({ search, onExample }: { search: React.ReactNode; onExample: () => void }) {
   return (
     <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_30rem]">
       <div className="tile flex flex-col items-start justify-center gap-5 sm:p-10">
-        <h2 className="text-4xl leading-[1.08] font-extrabold tracking-tight text-balance sm:text-5xl">
+        <h2 className="text-4xl leading-[1.08] font-bold tracking-tight text-balance sm:text-5xl">
           Find out where your games slip away
         </h2>
         <p className="text-muted">
           Free, with no account. Everything is analyzed on your own device.
         </p>
-        <button
-          onClick={onExample}
-          className="rounded-full bg-accent px-6 py-3 font-bold text-accent-ink"
-        >
-          Try a famous game
+        {search}
+        <button onClick={onExample} className="font-semibold underline underline-offset-4">
+          Or try a famous game
         </button>
       </div>
       <div className="card p-2 sm:p-4">
@@ -64,10 +59,10 @@ export function Welcome({ onExample }: { onExample: () => void }) {
         </div>
       </div>
       <ol className="grid gap-3 sm:grid-cols-3 lg:col-span-2">
-        {STEPS.map(({ title, text, style }) => (
-          <li key={title} className={`tile ${style}`}>
-            <h3 className="text-xl leading-tight font-extrabold tracking-tight">{title}</h3>
-            <p className="mt-2 text-sm">{text}</p>
+        {STEPS.map(({ title, text }) => (
+          <li key={title} className="tile">
+            <h3 className="text-xl leading-tight font-bold tracking-tight">{title}</h3>
+            <p className="mt-2 text-sm text-muted">{text}</p>
           </li>
         ))}
       </ol>

@@ -30,11 +30,13 @@ const ENOUGH_GAMES = 10;
 
 interface Props {
   games: GameSummary[];
+  practicing: boolean;
+  onPractice: (practicing: boolean) => void;
   /** Opens a game, at the given mistake if there is one. */
   onOpenGame: (game: GameSummary, moment?: Moment) => void;
 }
 
-export function ReportPanel({ games, onOpenGame }: Props) {
+export function ReportPanel({ games, practicing, onPractice, onOpenGame }: Props) {
   const [timeClass, setTimeClass] = useState("all");
   const [limit, setLimit] = useState(20);
   const [total, setTotal] = useState(0);
@@ -42,7 +44,6 @@ export function ReportPanel({ games, onOpenGame }: Props) {
   const [analyzed, setAnalyzed] = useState<AnalyzedGame[]>([]);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [practicing, setPracticing] = useState(false);
   const job = useRef<AbortController | null>(null);
 
   useEffect(() => () => job.current?.abort(), []);
@@ -75,12 +76,33 @@ export function ReportPanel({ games, onOpenGame }: Props) {
   const report = useMemo(() => (analyzed.length ? buildReport(analyzed) : null), [analyzed]);
   const puzzles = useMemo(() => buildPuzzles(analyzed.map(({ game, findings }) => ({ game, moments: findings.moments }))), [analyzed]);
 
+  if (practicing && puzzles.length === 0) {
+    return (
+      <section className="tile space-y-3">
+        <h2 className="text-2xl font-bold tracking-tight">Practice your mistakes</h2>
+        <p className="text-sm text-muted">
+          {running
+            ? `Your games are being checked: ${finished} of ${total} done. Puzzles appear as mistakes are found.`
+            : report
+              ? "There are no mistakes to practice in the games you checked. Try more games."
+              : "Puzzles are made from your own mistakes, so your games need to be checked first."}
+        </p>
+        <button
+          onClick={() => onPractice(false)}
+          className="rounded-lg bg-accent px-5 py-2.5 font-bold text-accent-ink"
+        >
+          Go to your report
+        </button>
+      </section>
+    );
+  }
+
   if (practicing) {
     return (
       <PracticePanel
         puzzles={puzzles}
         exitLabel="Your report"
-        onExit={() => setPracticing(false)}
+        onExit={() => onPractice(false)}
         onOpenMoment={onOpenGame}
       />
     );
@@ -89,7 +111,7 @@ export function ReportPanel({ games, onOpenGame }: Props) {
   return (
     <div className="space-y-3">
       <section className="tile">
-        <h2 className="text-2xl font-extrabold tracking-tight">Your report</h2>
+        <h2 className="text-2xl font-bold tracking-tight">Your report</h2>
         <p className="mt-1 text-sm text-muted">
           Checks your recent games with Stockfish and shows what costs you the most points. Keep this tab
           open while it runs. Games already checked are remembered on this device.
@@ -101,7 +123,7 @@ export function ReportPanel({ games, onOpenGame }: Props) {
               value={timeClass}
               onChange={(e) => setTimeClass(e.target.value)}
               disabled={running}
-              className="rounded-full border border-line bg-bg px-3 py-2"
+              className="rounded-lg border border-line bg-bg px-3 py-2"
             >
               <option value="all">All</option>
               {timeClasses.map((t) => (
@@ -117,7 +139,7 @@ export function ReportPanel({ games, onOpenGame }: Props) {
               value={limit}
               onChange={(e) => setLimit(Number(e.target.value))}
               disabled={running}
-              className="rounded-full border border-line bg-bg px-3 py-2"
+              className="rounded-lg border border-line bg-bg px-3 py-2"
             >
               {[20, 50, 100].map((n) => (
                 <option key={n} value={n}>
@@ -129,7 +151,7 @@ export function ReportPanel({ games, onOpenGame }: Props) {
           {running ? (
             <button
               onClick={() => job.current?.abort()}
-              className="rounded-full border border-line px-4 py-2 font-medium"
+              className="rounded-lg border border-line px-4 py-2 font-medium"
             >
               Stop
             </button>
@@ -137,7 +159,7 @@ export function ReportPanel({ games, onOpenGame }: Props) {
             <button
               onClick={start}
               disabled={chosen.length === 0}
-              className="rounded-full bg-accent px-4 py-2 font-medium text-accent-ink disabled:opacity-50"
+              className="rounded-lg bg-accent px-4 py-2 font-medium text-accent-ink disabled:opacity-50"
             >
               Analyze {chosen.length} {chosen.length === 1 ? "game" : "games"}
             </button>
@@ -155,7 +177,7 @@ export function ReportPanel({ games, onOpenGame }: Props) {
             </p>
             <progress
               aria-label="Report progress"
-              className="h-2 w-full accent-accent"
+              className="h-2 w-full accent-mark"
               value={finished}
               max={total}
             />
@@ -168,16 +190,16 @@ export function ReportPanel({ games, onOpenGame }: Props) {
         )}
       </section>
       {puzzles.length > 0 && !running && (
-        <section className="tile tile-sky flex flex-wrap items-center justify-between gap-4">
+        <section className="tile flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h3 className="text-xl font-extrabold tracking-tight">Practice your mistakes</h3>
+            <h3 className="text-xl font-bold tracking-tight">Practice your mistakes</h3>
             <p className="text-sm">
               Get the same positions again and find the move you missed.
             </p>
           </div>
           <button
-            onClick={() => setPracticing(true)}
-            className="rounded-full bg-[#1d1f22] px-5 py-2.5 font-bold text-white"
+            onClick={() => onPractice(true)}
+            className="rounded-lg bg-accent px-5 py-2.5 font-bold text-accent-ink"
           >
             Practice {puzzles.length} {puzzles.length === 1 ? "position" : "positions"}
           </button>
@@ -204,10 +226,10 @@ function ReportView({
   return (
     <>
       <dl className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <Stat style="tile-deep" label={`Score in ${r.games} ${r.games === 1 ? "game" : "games"}`} value={`${Math.round(scorePercent(r))}%`}>
+        <Stat label={`Score in ${r.games} ${r.games === 1 ? "game" : "games"}`} value={`${Math.round(scorePercent(r))}%`}>
           {r.wins} won, {r.draws} drawn, {r.losses} lost
         </Stat>
-        <Stat style="tile-sun" label="Accuracy" value={`${Math.round(r.accuracy)}%`}>
+        <Stat label="Accuracy" value={`${Math.round(r.accuracy)}%`}>
           average per game
         </Stat>
         <Stat label="Mistakes and blunders" value={(r.overall.errors / r.games).toFixed(1)}>
@@ -219,7 +241,7 @@ function ReportView({
       </dl>
 
       <section className="tile">
-        <h3 className="mb-3 text-xl font-extrabold tracking-tight">What to work on</h3>
+        <h3 className="mb-3 text-xl font-bold tracking-tight">What to work on</h3>
         {r.games < ENOUGH_GAMES && !running && (
           <p className="mb-3 text-sm text-muted">
             This is based on only {r.games} {r.games === 1 ? "game" : "games"}, so treat it as a first
@@ -229,7 +251,7 @@ function ReportView({
         {advice.length > 0 ? (
           <ol className="space-y-3">
             {advice.map((a) => (
-              <li key={a.title} className="rounded-2xl bg-bg p-4">
+              <li key={a.title} className="rounded-lg bg-raised p-4">
                 <h4 className="font-medium">{a.title}</h4>
                 <p className="mt-1 text-sm text-muted">{a.evidence}</p>
                 <p className="mt-2 text-sm">{a.action}</p>
@@ -247,7 +269,7 @@ function ReportView({
 
       <div className="grid gap-3 md:grid-cols-2">
         <section className="tile">
-          <h3 className="text-xl font-extrabold tracking-tight">Where you go wrong</h3>
+          <h3 className="text-xl font-bold tracking-tight">Where you go wrong</h3>
           <p className="mb-3 text-sm text-muted">Mistakes and blunders per 100 moves</p>
           <ul className="space-y-3">
             {PHASES.map((p) => (
@@ -262,7 +284,7 @@ function ReportView({
           </ul>
         </section>
         <section className="tile">
-          <h3 className="text-xl font-extrabold tracking-tight">How you go wrong</h3>
+          <h3 className="text-xl font-bold tracking-tight">How you go wrong</h3>
           <p className="mb-3 text-sm text-muted">Number of mistakes and blunders</p>
           {kinds.length ? (
             <ul className="space-y-3">
@@ -284,7 +306,7 @@ function ReportView({
 
       {r.openings.length > 0 && (
         <section className="tile">
-          <h3 className="mb-3 text-xl font-extrabold tracking-tight">Openings</h3>
+          <h3 className="mb-3 text-xl font-bold tracking-tight">Openings</h3>
           <div className="-mx-3 overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -313,7 +335,7 @@ function ReportView({
       )}
 
       <section className="tile">
-        <h3 className="text-xl font-extrabold tracking-tight">Game by game</h3>
+        <h3 className="text-xl font-bold tracking-tight">Game by game</h3>
         <p className="mb-3 text-sm text-muted">
           Game rating estimates the level you played at, from your rating and your accuracy.
         </p>
@@ -352,13 +374,13 @@ function ReportView({
 
       {r.worst.length > 0 && (
         <section className="tile">
-          <h3 className="mb-3 text-xl font-extrabold tracking-tight">Your costliest moments</h3>
+          <h3 className="mb-3 text-xl font-bold tracking-tight">Your costliest moments</h3>
           <ul className="-mx-3 divide-y divide-line">
             {r.worst.map(({ game, moment }) => (
               <li key={game.id}>
                 <button
                   onClick={() => onOpenGame(game, moment)}
-                  className="flex w-full flex-wrap justify-between gap-x-4 px-3 py-2 text-left text-sm -outline-offset-2 hover:bg-bg"
+                  className="flex w-full flex-wrap justify-between gap-x-4 px-3 py-2 text-left text-sm -outline-offset-2 hover:bg-raised"
                 >
                   <span>
                     Move {Math.ceil(moment.at / 2)}: <strong>{moment.san}</strong>
@@ -385,15 +407,14 @@ function colorScore(r: Report, color: "white" | "black"): string {
 interface StatProps {
   label: string;
   value: string;
-  style?: string;
   children: React.ReactNode;
 }
 
-function Stat({ label, value, style = "", children }: StatProps) {
+function Stat({ label, value, children }: StatProps) {
   return (
-    <div className={`tile ${style}`}>
+    <div className="tile">
       <dt className="text-sm font-bold">{label}</dt>
-      <dd className="text-3xl leading-tight font-extrabold tracking-tight sm:text-4xl">{value}</dd>
+      <dd className="text-3xl leading-tight font-bold tracking-tight sm:text-4xl">{value}</dd>
       <dd className="text-sm">{children}</dd>
     </div>
   );
@@ -410,7 +431,7 @@ function Bar({ label, value, detail, share }: { label: string; value: string; de
         </span>
       </div>
       <div aria-hidden className="mt-1 h-2">
-        <div className="h-full rounded-r bg-accent" style={{ width: `${share * 100}%` }} />
+        <div className="h-full rounded-r bg-mark" style={{ width: `${share * 100}%` }} />
       </div>
     </li>
   );

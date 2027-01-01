@@ -35,7 +35,7 @@ export function MoveList({ plies, moves, at, onSelect }: Props) {
   return (
     <div
       ref={list}
-      className="relative grid max-h-96 grid-cols-[2.25rem_1fr_1fr] overflow-y-auto text-sm"
+      className="relative grid max-h-96 lg:max-h-[calc(100dvh-17rem)] grid-cols-[2.25rem_1fr_1fr] overflow-y-auto text-sm"
     >
       {plies.map((ply, i) => {
         const type = moves[i]?.class;
@@ -50,7 +50,7 @@ export function MoveList({ plies, moves, at, onSelect }: Props) {
             <button
               onClick={() => onSelect(i + 1)}
               aria-current={active || undefined}
-              className={`flex min-w-0 items-center gap-1.5 rounded px-1.5 py-2 text-left sm:py-1 font-medium ${ply.color === "b" ? "col-start-3" : "col-start-2"} ${active ? "bg-accent text-accent-ink" : "hover:bg-bg"}`}
+              className={`flex min-w-0 items-center gap-1.5 rounded px-1.5 py-2 text-left sm:py-1 font-medium ${ply.color === "b" ? "col-start-3" : "col-start-2"} ${active ? "bg-soft" : "hover:bg-raised"}`}
             >
               {type && <MoveBadge type={type} className="size-5 text-[0.65rem]" />}
               {ply.san}

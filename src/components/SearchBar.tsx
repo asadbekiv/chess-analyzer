@@ -5,9 +5,15 @@ import { forgetAccount, readAccounts, type Account } from "@/lib/accounts";
 
 const SHOWN = 5;
 
+interface Props {
+  /** The account whose games are loaded, if any. */
+  current?: string;
+  onSearch: (username: string) => void;
+}
+
 /** The username box. Focusing it lists the accounts searched most often. */
-export function SearchBar({ onSearch }: { onSearch: (username: string) => void }) {
-  const [username, setUsername] = useState("");
+export function SearchBar({ current = "", onSearch }: Props) {
+  const [username, setUsername] = useState(current);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [open, setOpen] = useState(false);
   /** Whether the name in the box is being typed, rather than already searched. */
@@ -42,7 +48,7 @@ export function SearchBar({ onSearch }: { onSearch: (username: string) => void }
       onKeyDown={(e) => {
         if (e.key === "Escape") setOpen(false);
       }}
-      className="relative order-last flex w-full gap-2 md:order-none md:w-auto"
+      className="relative flex w-full max-w-xl gap-2"
     >
       <input
         ref={input}
@@ -59,12 +65,9 @@ export function SearchBar({ onSearch }: { onSearch: (username: string) => void }
         autoComplete="off"
         autoCapitalize="none"
         spellCheck={false}
-        className="min-w-0 flex-1 rounded-full bg-panel px-5 py-2.5 placeholder:text-muted md:w-64"
+        className="min-w-0 flex-1 rounded-lg border border-line bg-panel px-4 py-2.5 placeholder:text-muted"
       />
-      <button
-        type="submit"
-        className="rounded-full bg-accent px-5 py-2.5 font-bold text-accent-ink"
-      >
+      <button type="submit" className="rounded-lg bg-accent px-5 py-2.5 font-bold text-accent-ink">
         Get games
       </button>
       {open && shown.length > 0 && (
@@ -72,12 +75,12 @@ export function SearchBar({ onSearch }: { onSearch: (username: string) => void }
           aria-label="Accounts you search most"
           // Keeps focus in the box, so that pressing a name doesn't close the list first.
           onMouseDown={(e) => e.preventDefault()}
-          className="absolute inset-x-0 top-full z-20 mt-2 overflow-hidden rounded-3xl border border-line bg-panel text-ink shadow-lg"
+          className="absolute inset-x-0 top-full z-20 mt-2 overflow-hidden rounded-xl border border-line bg-panel text-ink shadow-lg"
         >
           <p className="px-5 pt-3 pb-1 text-xs text-muted">Searched most</p>
           <ul>
             {shown.map(({ name }) => (
-              <li key={name} className="flex hover:bg-bg">
+              <li key={name} className="flex hover:bg-raised">
                 <button
                   type="button"
                   onClick={() => search(name)}

@@ -31,8 +31,8 @@ export function TimeTile({ game, plies, at, onSelect }: Props) {
       total,
       average: own.length ? total / own.length : 0,
       slowest: own.length ? own.reduce((a, b) => (b.spent > a.spent ? b : a)) : undefined,
-      fill: i === 0 ? "fill-accent" : "fill-[#8d9299]",
-      swatch: i === 0 ? "bg-accent" : "bg-[#8d9299]",
+      fill: i === 0 ? "fill-mark" : "fill-[#8d9299]",
+      swatch: i === 0 ? "bg-mark" : "bg-[#8d9299]",
     };
   });
 

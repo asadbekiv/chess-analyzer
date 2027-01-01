@@ -38,25 +38,22 @@ export function ScoreTiles(props: Props) {
   const isPlayers = game.playerColor !== undefined;
   const otherName = isPlayers ? "Opponent" : game[sides[1]].name;
   const tiles = [
-    { label: "accuracy", mine: me.accuracy, other: other.accuracy, note: "", style: "tile-deep" },
+    { label: "accuracy", mine: me.accuracy, other: other.accuracy, note: "" },
     {
       label: "game rating",
       mine: me.rating,
       other: other.rating,
       note: "estimate",
-      style: "tile-sun",
     },
   ];
   return tiles.map((t) => (
-    <section key={t.label} className={`tile ${t.style} flex flex-col`}>
+    <section key={t.label} className="tile flex flex-col">
       <h3 className="text-sm font-bold">
         {isPlayers ? `Your ${t.label}` : t.label[0].toUpperCase() + t.label.slice(1)}
         {t.note && <span className="font-medium"> ({t.note})</span>}
       </h3>
       {!isPlayers && <p className="truncate text-sm">{game[mine].name}</p>}
-      <p className="text-4xl leading-tight font-extrabold tracking-tight tabular-nums sm:text-5xl">
-        {t.mine}
-      </p>
+      <p className="text-3xl leading-tight font-bold tracking-tight tabular-nums">{t.mine}</p>
       <p className="mt-auto flex gap-1 pt-1 text-sm">
         <span className="truncate">{otherName}</span>
         <strong className="tabular-nums">{t.other}</strong>
@@ -177,7 +174,7 @@ export function AdvantageGraph({ game, plies, moves, evals, at, onSelect }: Grap
             />
             <polyline
               points={points}
-              className="stroke-accent"
+              className="stroke-mark"
               strokeWidth="2.5"
               strokeLinejoin="round"
               vectorEffect="non-scaling-stroke"

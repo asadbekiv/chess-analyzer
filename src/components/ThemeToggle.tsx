@@ -2,14 +2,14 @@
 
 import { useTheme } from "@/lib/theme";
 
-/** Offers the theme that is not in use. */
-export function ThemeToggle() {
+/** Offers the theme that is not in use. Compact drops the words on a narrow sidebar. */
+export function ThemeToggle({ compact = false }: { compact?: boolean }) {
   const [theme, setTheme] = useTheme();
   const other = theme === "dark" ? "light" : "dark";
   return (
     <button
       onClick={() => setTheme(other)}
-      className="flex shrink-0 items-center gap-2 rounded-full border border-line bg-panel px-4 py-2 text-sm font-semibold"
+      className={`flex shrink-0 items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold text-muted hover:text-ink ${compact ? "w-full max-xl:justify-center" : "bg-raised"}`}
     >
       <svg
         aria-hidden
@@ -27,7 +27,9 @@ export function ThemeToggle() {
           <path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.900 4.900l1.400 1.400M17.700 17.700l1.400 1.400M2 12h2M20 12h2M4.900 19.100l1.400-1.400M17.700 6.300l1.400-1.400" />
         )}
       </svg>
-      {other === "dark" ? "Dark mode" : "Light mode"}
+      <span className={compact ? "max-xl:sr-only" : ""}>
+        {other === "dark" ? "Dark mode" : "Light mode"}
+      </span>
     </button>
   );
 }
