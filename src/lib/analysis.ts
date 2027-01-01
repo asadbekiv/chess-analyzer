@@ -31,7 +31,7 @@ export function winPercent(score: Score): number {
  */
 export function reviewMove(ply: Ply, before: Evaluation, after: Evaluation): MoveReview {
   const sign = ply.color === "w" ? 1 : -1;
-  const playedBest = before.bestMove?.slice(0, 4) === ply.from + ply.to;
+  const playedBest = before.bestMove === ply.uci;
   const loss = playedBest
     ? 0
     : Math.max(0, sign * (winPercent(before.score) - winPercent(after.score)));

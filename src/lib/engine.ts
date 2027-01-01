@@ -11,6 +11,8 @@ export interface Evaluation {
   score: Score;
   /** Best move in UCI form, e.g. "e2e4". Absent once the game is over. */
   bestMove?: string;
+  /** Score of the second-best move, when two lines were asked for and exist. */
+  secondScore?: Score;
 }
 
 const ENGINE_URL = assetUrl("/engine/stockfish-19-lite-single.js");
@@ -20,6 +22,7 @@ export class Engine {
   private worker = new Worker(ENGINE_URL);
   private onLine: ((line: string) => void) | null = null;
   private fail: ((err: Error) => void) | null = null;
+  private lines = 1;
 
   constructor() {
     this.worker.onmessage = (e) => this.onLine?.(String(e.data));
@@ -37,7 +40,7 @@ export class Engine {
     await this.run("isready", (line) => line === "readyok");
   }
 
-  async evaluate(fen: string, depth: number): Promise<Evaluation> {
+  async evaluate(fen: string, depth: number, lines: 1 | 2 = 1): Promise<Evaluation> {
     const chess = new Chess(fen);
     if (chess.isCheckmate()) {
       return { score: { type: "over", winner: chess.turn() === "w" ? "b" : "w" } };
@@ -49,19 +52,26 @@ export class Engine {
     // UCI scores are relative to the side to move.
     const sign = chess.turn() === "w" ? 1 : -1;
     let score: Score = { type: "cp", value: 0 };
+    let secondScore: Score | undefined;
     let bestMove: string | undefined;
 
+    if (lines !== this.lines) {
+      this.worker.postMessage(`setoption name MultiPV value ${lines}`);
+      this.lines = lines;
+    }
     this.worker.postMessage(`position fen ${fen}`);
     await this.run(`go depth ${depth}`, (line) => {
       const s = line.match(/^info .*\bscore (cp|mate) (-?\d+)/);
       if (s && !/\b(lower|upper)bound\b/.test(line)) {
-        score = { type: s[1] as "cp" | "mate", value: sign * Number(s[2]) };
+        const found: Score = { type: s[1] as "cp" | "mate", value: sign * Number(s[2]) };
+        if (/\bmultipv 2\b/.test(line)) secondScore = found;
+        else score = found;
       }
       const best = line.match(/^bestmove (\S+)/);
       if (best) bestMove = best[1];
       return best !== null;
     });
-    return { score, bestMove };
+    return { score, bestMove, secondScore };
   }
 
   /** Stops the worker; any evaluation in progress rejects. */
@@ -88,5 +98,35 @@ export class Engine {
       };
       this.worker.postMessage(command);
     });
+  }
+}
+
+/**
+ * Runs jobs on several engines at once, leaving some of the device free.
+ * Resolves early if the signal aborts; rejects if an engine fails.
+ */
+export async function runOnEngines<T>(
+  jobs: T[],
+  signal: AbortSignal,
+  run: (engine: Engine, job: T) => Promise<void>,
+): Promise<void> {
+  const queue = [...jobs];
+  const cores = navigator.hardwareConcurrency || 2;
+  const count = Math.min(queue.length, Math.max(1, Math.min(4, Math.floor(cores / 2))));
+  const engines = Array.from({ length: count }, () => new Engine());
+  const disposeAll = () => engines.forEach((e) => e.dispose());
+  signal.addEventListener("abort", disposeAll);
+  try {
+    await Promise.all(
+      engines.map(async (engine) => {
+        await engine.init();
+        while (queue.length > 0 && !signal.aborted) await run(engine, queue.shift()!);
+      }),
+    );
+  } catch (err) {
+    if (!signal.aborted) throw err;
+  } finally {
+    signal.removeEventListener("abort", disposeAll);
+    disposeAll();
   }
 }

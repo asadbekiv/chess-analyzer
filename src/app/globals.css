@@ -9,8 +9,6 @@
   --accent: #2f6b46;
   --accent-ink: #ffffff;
   --good: #2c7a4b;
-  --inaccuracy: #8a6400;
-  --mistake: #b04e0f;
   --blunder: #b3261e;
 }
 
@@ -24,8 +22,6 @@
     --accent: #7cc496;
     --accent-ink: #10180f;
     --good: #7cc496;
-    --inaccuracy: #e3bb4e;
-    --mistake: #f09a5b;
     --blunder: #ff8a80;
   }
 }
@@ -39,8 +35,6 @@
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
   --color-good: var(--good);
-  --color-inaccuracy: var(--inaccuracy);
-  --color-mistake: var(--mistake);
   --color-blunder: var(--blunder);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);

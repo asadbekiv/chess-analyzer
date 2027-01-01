@@ -3,16 +3,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Chessboard } from "react-chessboard";
 import type { Color, GameSummary } from "@/lib/chesscom";
-import { Engine, type Evaluation } from "@/lib/engine";
+import { findBookLine, type BookLine } from "@/lib/book";
+import { classifyMove, MOVE_CLASSES, type ClassifiedMove, type MoveClass } from "@/lib/classify";
+import { runOnEngines, type Evaluation } from "@/lib/engine";
 import { parsePgn, uciToSan, type ParsedGame } from "@/lib/game";
-import { formatScore, reviewMove, winPercent, type Judgement, type MoveReview } from "@/lib/analysis";
+import { formatScore, winPercent } from "@/lib/analysis";
 import type { Moment } from "@/lib/report";
+import { MOVE_STYLE, MoveBadge } from "./MoveBadge";
 import { MoveList } from "./MoveList";
 
 /** Strong enough to catch club-level mistakes, quick enough for a whole game. */
-const DEPTH = 16;
-const JUDGEMENTS: Judgement[] = ["inaccuracy", "mistake", "blunder"];
-const PLURAL = { inaccuracy: "Inaccuracies", mistake: "Mistakes", blunder: "Blunders" };
+const DEPTH = 14;
 
 interface Props {
   game: GameSummary;
@@ -38,10 +39,11 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
   const [at, setAt] = useState(moment?.at ?? 0);
   const [orientation, setOrientation] = useState<Color>(game.playerColor ?? "white");
   /** evals[i] is the position after i moves. */
-  const [evals, setEvals] = useState<Evaluation[]>([]);
+  const [evals, setEvals] = useState<(Evaluation | undefined)[]>([]);
+  const [book, setBook] = useState<BookLine>({ length: 0 });
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const engine = useRef<Engine | null>(null);
+  const job = useRef<AbortController | null>(null);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -61,58 +63,63 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [plies.length]);
 
-  useEffect(
-    () => () => {
-      engine.current?.dispose();
-      engine.current = null;
-    },
-    [],
-  );
+  useEffect(() => () => job.current?.abort(), []);
 
-  const reviews = useMemo<MoveReview[]>(
-    () => plies.slice(0, Math.max(0, evals.length - 1)).map((p, i) => reviewMove(p, evals[i], evals[i + 1])),
-    [plies, evals],
+  const moves = useMemo(
+    () => plies.map((_, i) => classifyMove(plies, evals, i, book.length)),
+    [plies, evals, book],
   );
 
   async function analyze() {
-    const sf = new Engine();
-    engine.current = sf;
+    const controller = new AbortController();
+    job.current = controller;
     setRunning(true);
     setError(null);
     setEvals([]);
+    setBook(await findBookLine(plies));
+    const positions = [startFen, ...plies.map((p) => p.after)].map((fen, i) => ({ fen, i }));
     try {
-      await sf.init();
-      for (const fen of [startFen, ...plies.map((p) => p.after)]) {
-        const result = await sf.evaluate(fen, DEPTH);
-        if (engine.current !== sf) return;
-        setEvals((prev) => [...prev, result]);
-      }
+      await runOnEngines(positions, controller.signal, async (engine, { fen, i }) => {
+        const result = await engine.evaluate(fen, DEPTH, 2);
+        if (controller.signal.aborted) return;
+        setEvals((prev) => {
+          const next = [...prev];
+          next[i] = result;
+          return next;
+        });
+      });
     } catch (err) {
-      if (engine.current !== sf) return;
       setError(err instanceof Error ? err.message : "Analysis failed.");
     } finally {
-      sf.dispose();
-      if (engine.current === sf) {
-        engine.current = null;
-        setRunning(false);
-      }
+      setRunning(false);
     }
   }
 
-  const done = evals.length === plies.length + 1;
+  const checked = evals.filter(Boolean).length;
+  const done = checked === plies.length + 1;
   const last = at > 0 ? plies[at - 1] : null;
-  const current = evals[at] as Evaluation | undefined;
-  const review = reviews[at - 1] as MoveReview | undefined;
-  const fromReport = !review && moment?.at === at ? moment : undefined;
-  const judgement = review?.judgement ?? fromReport?.judgement;
-  const better = judgement && (fromReport ? fromReport.bestUci : evals[at - 1].bestMove);
+  const current = evals[at];
+  const move = moves[at - 1];
+  const fromReport = !move && moment?.at === at ? moment : undefined;
+  const type: MoveClass | undefined = move?.class ?? fromReport?.judgement;
+  const best = fromReport ? fromReport.bestUci : evals[at - 1]?.bestMove;
+  const better = type && type !== "book" && best !== last?.uci ? best : undefined;
 
+  const highlight = type ? `${MOVE_STYLE[type].color}99` : "rgba(235, 190, 60, 0.5)";
   const squareStyles = last
-    ? Object.fromEntries([last.from, last.to].map((s) => [s, { backgroundColor: "rgba(235, 190, 60, 0.5)" }]))
+    ? Object.fromEntries([last.from, last.to].map((s) => [s, { backgroundColor: highlight }]))
     : {};
   const arrows = better
-    ? [{ startSquare: better.slice(0, 2), endSquare: better.slice(2, 4), color: "#2f6b46" }]
+    ? [{ startSquare: better.slice(0, 2), endSquare: better.slice(2, 4), color: MOVE_STYLE.best.color }]
     : [];
+
+  /** Goes to the next move of this kind by this side, wrapping around. */
+  function showNext(color: "w" | "b", wanted: MoveClass) {
+    const matches = plies.flatMap((p, i) =>
+      p.color === color && moves[i]?.class === wanted ? [i + 1] : [],
+    );
+    setAt((now) => matches.find((m) => m > now) ?? matches[0] ?? now);
+  }
 
   const nav = [
     { label: "First move", icon: "⏮", to: 0 },
@@ -128,7 +135,7 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
         <PlayerName game={game} color={top} />
         <div className="flex gap-2">
           <EvalBar evaluation={current} orientation={orientation} />
-          <div className="min-w-0 flex-1">
+          <div className="relative min-w-0 flex-1">
             <Chessboard
               options={{
                 id: "replay",
@@ -143,6 +150,7 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
                 lightSquareStyle: { backgroundColor: "#eaeede" },
               }}
             />
+            {last && type && <BoardBadge square={last.to} type={type} orientation={orientation} />}
           </div>
         </div>
         <PlayerName game={game} color={orientation} />
@@ -169,6 +177,22 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
       </div>
 
       <div className="space-y-4">
+        <p aria-live="polite" className="min-h-6 text-sm">
+          {last && type && (
+            <span className="flex items-center gap-2">
+              <MoveBadge type={type} className="size-6 text-xs" />
+              <span>
+                <strong>{last.san}</strong> is {MOVE_STYLE[type].label}.
+                {better && (
+                  <>
+                    {" "}
+                    Best was <strong>{uciToSan(last.before, better)}</strong>.
+                  </>
+                )}
+              </span>
+            </span>
+          )}
+        </p>
         {error && (
           <p role="alert" className="text-sm text-blunder">
             {error}
@@ -177,12 +201,12 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
         {running ? (
           <div className="space-y-1">
             <p className="text-sm text-muted">
-              Analyzing move {Math.min(evals.length, plies.length)} of {plies.length}
+              {checked} of {plies.length + 1} positions checked
             </p>
             <progress
               aria-label="Analysis progress"
               className="h-2 w-full accent-accent"
-              value={evals.length}
+              value={checked}
               max={plies.length + 1}
             />
           </div>
@@ -196,22 +220,12 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
             </button>
           )
         )}
-        {done && <Summary game={game} colors={plies.map((p) => p.color)} reviews={reviews} />}
+        {done && (
+          <Summary game={game} colors={plies.map((p) => p.color)} moves={moves} onShow={showNext} />
+        )}
+        {book.name && <p className="text-sm text-muted">{book.name}</p>}
 
-        <p aria-live="polite" className="min-h-6 text-sm">
-          {last && better && judgement && (
-            <>
-              <strong className="text-ink">{last.san}</strong> was{" "}
-              {judgement === "inaccuracy" ? "an" : "a"}{" "}
-              <span style={{ color: `var(--${judgement})` }} className="font-medium">
-                {judgement}
-              </span>
-              . Best was <strong>{uciToSan(last.before, better)}</strong>.
-            </>
-          )}
-        </p>
-
-        <MoveList plies={plies} reviews={reviews} at={at} onSelect={setAt} />
+        <MoveList plies={plies} moves={moves} at={at} onSelect={setAt} />
         {game.url && (
           <a href={game.url} target="_blank" rel="noreferrer" className="text-sm underline">
             View on Chess.com
@@ -254,32 +268,53 @@ function EvalBar({ evaluation, orientation }: { evaluation?: Evaluation; orienta
   );
 }
 
-function Summary({
-  game,
-  colors,
-  reviews,
-}: {
+/** The move's sign, on the corner of the square it went to. */
+function BoardBadge({ square, type, orientation }: { square: string; type: MoveClass; orientation: Color }) {
+  const file = square.charCodeAt(0) - 97;
+  const rank = Number(square[1]) - 1;
+  const column = orientation === "white" ? file : 7 - file;
+  const row = orientation === "white" ? 7 - rank : rank;
+  return (
+    <div
+      className="pointer-events-none absolute z-10"
+      // Kept inside the board on the top row and right-hand column.
+      style={{
+        left: `${Math.min((column + 1) * 12.5, 97.5)}%`,
+        top: `${Math.max(row * 12.5, 2.5)}%`,
+        transform: "translate(-50%, -50%)",
+      }}
+    >
+      <MoveBadge type={type} className="size-6 text-xs shadow ring-2 ring-white sm:size-7 sm:text-sm" />
+    </div>
+  );
+}
+
+interface SummaryProps {
   game: GameSummary;
   colors: ("w" | "b")[];
-  reviews: MoveReview[];
-}) {
-  const sides = (["w", "b"] as const).map((c) => {
-    const own = reviews.filter((_, i) => colors[i] === c);
+  moves: (ClassifiedMove | undefined)[];
+  onShow: (color: "w" | "b", type: MoveClass) => void;
+}
+
+function Summary({ game, colors, moves, onShow }: SummaryProps) {
+  const sides = (["w", "b"] as const).map((color) => {
+    const own = moves.filter((m, i) => m !== undefined && colors[i] === color) as ClassifiedMove[];
     return {
-      name: c === "w" ? game.white.name : game.black.name,
+      color,
+      name: color === "w" ? game.white.name : game.black.name,
       accuracy: own.length
-        ? `${(own.reduce((sum, r) => sum + r.accuracy, 0) / own.length).toFixed(0)}%`
+        ? `${Math.round(own.reduce((sum, m) => sum + m.accuracy, 0) / own.length)}%`
         : "–",
-      count: (j: Judgement) => own.filter((r) => r.judgement === j).length,
+      count: (type: MoveClass) => own.filter((m) => m.class === type).length,
     };
   });
   return (
     <table className="w-full table-fixed rounded-lg border border-line bg-panel text-sm">
       <thead>
         <tr className="border-b border-line">
-          <td className="px-3 py-2" />
-          {sides.map((s, i) => (
-            <th key={i} scope="col" className="truncate px-3 py-2 text-right font-medium">
+          <td className="w-2/5 px-3 py-2" />
+          {sides.map((s) => (
+            <th key={s.color} scope="col" className="truncate px-3 py-2 text-right font-medium">
               {s.name}
             </th>
           ))}
@@ -290,22 +325,38 @@ function Summary({
           <th scope="row" className="px-3 py-1.5 text-left font-normal">
             Accuracy
           </th>
-          {sides.map((s, i) => (
-            <td key={i} className="px-3 py-1.5 text-right font-semibold">
+          {sides.map((s) => (
+            <td key={s.color} className="px-3 py-1.5 text-right font-semibold">
               {s.accuracy}
             </td>
           ))}
         </tr>
-        {JUDGEMENTS.map((j) => (
-          <tr key={j}>
-            <th scope="row" className="px-3 py-1.5 text-left font-normal" style={{ color: `var(--${j})` }}>
-              {PLURAL[j]}
+        {MOVE_CLASSES.map((type) => (
+          <tr key={type}>
+            <th scope="row" className="px-3 py-1 text-left font-normal">
+              <span className="flex items-center gap-2">
+                <MoveBadge type={type} className="size-5 text-[0.65rem]" />
+                {MOVE_STYLE[type].many}
+              </span>
             </th>
-            {sides.map((s, i) => (
-              <td key={i} className="px-3 py-1.5 text-right">
-                {s.count(j)}
-              </td>
-            ))}
+            {sides.map((s) => {
+              const count = s.count(type);
+              return (
+                <td key={s.color} className="px-3 py-1 text-right">
+                  {count > 0 ? (
+                    <button
+                      onClick={() => onShow(s.color, type)}
+                      aria-label={`${MOVE_STYLE[type].many} by ${s.name}: ${count}. Show next`}
+                      className="font-medium underline decoration-line underline-offset-4 hover:decoration-ink"
+                    >
+                      {count}
+                    </button>
+                  ) : (
+                    <span className="text-muted">0</span>
+                  )}
+                </td>
+              );
+            })}
           </tr>
         ))}
       </tbody>

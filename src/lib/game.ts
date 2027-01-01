@@ -5,6 +5,8 @@ export interface Ply {
   san: string;
   from: string;
   to: string;
+  /** The move in UCI form, e.g. "e7e8q". */
+  uci: string;
   color: "w" | "b";
   before: string;
   after: string;
@@ -23,10 +25,11 @@ export function parsePgn(pgn: string): ParsedGame {
   const chess = new Chess();
   chess.loadPgn(pgn);
   const clocks = new Map(chess.getComments().map((c) => [c.fen, parseClock(c.comment)]));
-  const plies = chess.history({ verbose: true }).map(({ san, from, to, color, before, after }) => ({
+  const plies = chess.history({ verbose: true }).map(({ san, from, to, lan, color, before, after }) => ({
     san,
     from,
     to,
+    uci: lan,
     color,
     before,
     after,

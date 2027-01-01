@@ -16,6 +16,7 @@ Then open http://localhost:3000.
 - `src/lib/game.ts` reads PGN into positions
 - `src/lib/engine.ts` runs Stockfish in a Web Worker
 - `src/lib/analysis.ts` turns engine scores into accuracy, inaccuracies, mistakes and blunders
+- `src/lib/classify.ts` labels each move: brilliant, great, best, book, miss, blunder and so on
 - `src/lib/report.ts` checks many games at once and turns them into statistics and advice
 - `scripts/copy-engine.mjs` copies the engine into `public/engine` before `dev` and `build`
 
@@ -28,3 +29,4 @@ a public repository with **Settings → Pages → Source** set to **GitHub Actio
 
 GPL-3.0; see [LICENSE](LICENSE). The site includes
 [Stockfish.js](https://github.com/nmrugg/stockfish.js), which is also GPL-3.0.
+Opening names come from [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) (CC0).

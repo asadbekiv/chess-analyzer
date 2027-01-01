@@ -1,7 +1,7 @@
 import { Chess, type PieceSymbol, type Square } from "chess.js";
 import { reviewMove, winPercent, type Judgement } from "./analysis";
 import type { Color, GameSummary } from "./chesscom";
-import { Engine, type Evaluation } from "./engine";
+import { runOnEngines, type Engine, type Evaluation } from "./engine";
 import { parsePgn, uciToSan, type Ply } from "./game";
 
 /** Shallower than a single-game review, since a report covers many games. */
@@ -166,30 +166,11 @@ export async function analyzeGames(
     else onResult(null);
   }
 
-  const count = Math.min(
-    queue.length,
-    Math.max(1, Math.min(4, Math.floor((navigator.hardwareConcurrency || 2) / 2))),
-  );
-  const engines = Array.from({ length: count }, () => new Engine());
-  const disposeAll = () => engines.forEach((e) => e.dispose());
-  signal.addEventListener("abort", disposeAll);
-  try {
-    await Promise.all(
-      engines.map(async (engine) => {
-        await engine.init();
-        for (let game = queue.shift(); game && !signal.aborted; game = queue.shift()) {
-          const findings = await analyzeGame(engine, game);
-          writeCache(game, findings);
-          onResult({ game, findings });
-        }
-      }),
-    );
-  } catch (err) {
-    if (!signal.aborted) throw err;
-  } finally {
-    signal.removeEventListener("abort", disposeAll);
-    disposeAll();
-  }
+  await runOnEngines(queue, signal, async (engine, game) => {
+    const findings = await analyzeGame(engine, game);
+    writeCache(game, findings);
+    onResult({ game, findings });
+  });
 }
 
 export interface Results {

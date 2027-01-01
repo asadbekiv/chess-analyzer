@@ -1,19 +1,18 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { Judgement, MoveReview } from "@/lib/analysis";
+import type { ClassifiedMove } from "@/lib/classify";
 import { moveNumber, type Ply } from "@/lib/game";
-
-const GLYPH: Record<Judgement, string> = { inaccuracy: "?!", mistake: "?", blunder: "??" };
+import { MOVE_STYLE, MoveBadge } from "./MoveBadge";
 
 interface Props {
   plies: Ply[];
-  reviews: MoveReview[];
+  moves: (ClassifiedMove | undefined)[];
   at: number;
   onSelect: (at: number) => void;
 }
 
-export function MoveList({ plies, reviews, at, onSelect }: Props) {
+export function MoveList({ plies, moves, at, onSelect }: Props) {
   const list = useRef<HTMLDivElement>(null);
 
   // Scroll only the list, never the page, to keep the current move in view.
@@ -38,7 +37,7 @@ export function MoveList({ plies, reviews, at, onSelect }: Props) {
       className="relative grid max-h-96 grid-cols-[3rem_1fr_1fr] overflow-y-auto rounded-lg border border-line bg-panel p-2 text-sm"
     >
       {plies.map((ply, i) => {
-        const judgement = reviews[i]?.judgement;
+        const type = moves[i]?.class;
         const active = at === i + 1;
         return (
           <div key={i} className="contents">
@@ -48,16 +47,11 @@ export function MoveList({ plies, reviews, at, onSelect }: Props) {
             <button
               onClick={() => onSelect(i + 1)}
               aria-current={active || undefined}
-              style={judgement && !active ? { color: `var(--${judgement})` } : undefined}
-              className={`rounded px-2 py-1 text-left font-medium ${ply.color === "b" ? "col-start-3" : "col-start-2"} ${active ? "bg-accent text-accent-ink" : "hover:bg-bg"}`}
+              className={`flex items-center gap-2 rounded px-2 py-1 text-left font-medium ${ply.color === "b" ? "col-start-3" : "col-start-2"} ${active ? "bg-accent text-accent-ink" : "hover:bg-bg"}`}
             >
+              {type && <MoveBadge type={type} className="size-5 text-[0.65rem]" />}
               {ply.san}
-              {judgement && (
-                <>
-                  <span aria-hidden>{GLYPH[judgement]}</span>
-                  <span className="sr-only"> ({judgement})</span>
-                </>
-              )}
+              {type && <span className="sr-only">, {MOVE_STYLE[type].label}</span>}
             </button>
           </div>
         );
