@@ -7,7 +7,7 @@ export const MOVE_STYLE: Record<MoveClass, { sign: string; color: string; label:
   great: { sign: "!", color: "#2f62a8", label: "a great move", many: "Great" },
   best: { sign: "★", color: "#2f7d3b", label: "the best move", many: "Best" },
   excellent: { sign: "✓", color: "#4d7a2a", label: "excellent", many: "Excellent" },
-  good: { sign: "●", color: "#5c7166", label: "a good move", many: "Good" },
+  good: { sign: "●", color: "#666c73", label: "a good move", many: "Good" },
   book: { sign: "B", color: "#86633f", label: "a book move", many: "Book" },
   inaccuracy: { sign: "?!", color: "#8a6400", label: "an inaccuracy", many: "Inaccuracies" },
   miss: { sign: "✕", color: "#a8406e", label: "a missed chance", many: "Misses" },

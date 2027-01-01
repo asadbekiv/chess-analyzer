@@ -162,7 +162,7 @@ export function AdvantageGraph({ game, plies, moves, evals, at, onSelect }: Grap
           preserveAspectRatio="none"
           className="size-full overflow-visible"
         >
-          <polygon points={`0,100 ${points} 100,100`} className="fill-leaf opacity-60" />
+          <polygon points={`0,100 ${points} 100,100`} className="fill-soft opacity-60" />
           <g fill="none" vectorEffect="non-scaling-stroke">
             <path
               d="M0 50H100"

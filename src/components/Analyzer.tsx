@@ -94,7 +94,7 @@ export function Analyzer() {
       <header>
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-3 px-3 pt-4 sm:px-6">
           <h1 className="mr-auto flex items-center gap-2 text-xl font-extrabold tracking-tight">
-            <Logo className="size-9 text-good" />
+            <Logo className="size-9" />
             Chess Analyzer
           </h1>
           <SearchBar onSearch={search} />

@@ -168,7 +168,7 @@ export function ReportPanel({ games, onOpenGame }: Props) {
         )}
       </section>
       {puzzles.length > 0 && !running && (
-        <section className="tile tile-leaf flex flex-wrap items-center justify-between gap-4">
+        <section className="tile tile-sky flex flex-wrap items-center justify-between gap-4">
           <div>
             <h3 className="text-xl font-extrabold tracking-tight">Practice your mistakes</h3>
             <p className="text-sm">
@@ -177,7 +177,7 @@ export function ReportPanel({ games, onOpenGame }: Props) {
           </div>
           <button
             onClick={() => setPracticing(true)}
-            className="rounded-full bg-[#1c2a14] px-5 py-2.5 font-bold text-white"
+            className="rounded-full bg-[#1d1f22] px-5 py-2.5 font-bold text-white"
           >
             Practice {puzzles.length} {puzzles.length === 1 ? "position" : "positions"}
           </button>

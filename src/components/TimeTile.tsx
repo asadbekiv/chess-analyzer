@@ -31,8 +31,8 @@ export function TimeTile({ game, plies, at, onSelect }: Props) {
       total,
       average: own.length ? total / own.length : 0,
       slowest: own.length ? own.reduce((a, b) => (b.spent > a.spent ? b : a)) : undefined,
-      fill: i === 0 ? "fill-accent" : "fill-muted",
-      swatch: i === 0 ? "bg-accent" : "bg-muted",
+      fill: i === 0 ? "fill-accent" : "fill-[#8d9299]",
+      swatch: i === 0 ? "bg-accent" : "bg-[#8d9299]",
     };
   });
 
@@ -71,7 +71,7 @@ export function TimeTile({ game, plies, at, onSelect }: Props) {
                     y={side === 0 ? 0 : 50}
                     width={1}
                     height={50}
-                    className="fill-leaf opacity-60"
+                    className="fill-soft opacity-60"
                   />
                 )}
                 <rect

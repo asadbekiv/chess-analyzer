@@ -4,30 +4,30 @@
 :root {
   /* "only" stops phone browsers from recoloring the page, and the board with it. */
   color-scheme: only light;
-  --bg: #e4ecd6;
+  --bg: #eeeff0;
   --panel: #ffffff;
-  --line: #d2ddc2;
-  --ink: #1c2a14;
-  --muted: #536148;
-  --accent: #244214;
-  --accent-ink: #f2f8ea;
-  --good: #3a681e;
+  --line: #d9dbde;
+  --ink: #1d1f22;
+  --muted: #5a5f66;
+  --accent: #26292d;
+  --accent-ink: #ffffff;
   --blunder: #b3261e;
-  --deep: #244214;
+  --deep: #26292d;
+  --soft: #d5d8dc;
 }
 
 [data-theme="dark"] {
   color-scheme: only dark;
-  --bg: #12190d;
-  --panel: #1f2918;
-  --line: #37452c;
-  --ink: #edf4e4;
-  --muted: #a9b79b;
-  --accent: #c8e4ac;
-  --accent-ink: #16210b;
-  --good: #a5d37a;
+  --bg: #131416;
+  --panel: #1f2124;
+  --line: #383b40;
+  --ink: #f0f1f2;
+  --muted: #a6abb1;
+  --accent: #eceef0;
+  --accent-ink: #1d1f22;
   --blunder: #ff8a80;
-  --deep: #36591f;
+  --deep: #383c42;
+  --soft: #4b5057;
 }
 
 @theme inline {
@@ -38,9 +38,8 @@
   --color-muted: var(--muted);
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
-  --color-good: var(--good);
   --color-blunder: var(--blunder);
-  --color-leaf: #c8e4ac;
+  --color-soft: var(--soft);
   --font-sans: var(--font-jakarta);
   --font-mono: var(--font-geist-mono);
 }
@@ -63,15 +62,15 @@
 /* The colored tiles are the same in both themes, apart from a lift in the dark. */
 @utility tile-deep {
   background: var(--deep);
-  color: #f2f8ea;
+  color: #ffffff;
 }
 @utility tile-sun {
   background: #ffd84d;
-  color: #1c2a14;
+  color: #1d1f22;
 }
-@utility tile-leaf {
-  background: #c8e4ac;
-  color: #1c2a14;
+@utility tile-sky {
+  background: #cfe1fb;
+  color: #1d1f22;
 }
 
 .board {

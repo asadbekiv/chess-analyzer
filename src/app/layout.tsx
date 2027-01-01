@@ -22,8 +22,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   // Matches the page, so the phone's status bar blends in.
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#e4ecd6" },
-    { media: "(prefers-color-scheme: dark)", color: "#12190d" },
+    { media: "(prefers-color-scheme: light)", color: "#eeeff0" },
+    { media: "(prefers-color-scheme: dark)", color: "#131416" },
   ],
   // Both themes are our own, so browsers shouldn't make one up.
   colorScheme: "light dark",

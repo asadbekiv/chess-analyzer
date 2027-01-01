@@ -324,7 +324,7 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
           </p>
         )}
         {!done && (
-          <section className="tile tile-leaf space-y-3">
+          <section className="tile tile-sky space-y-3">
             <h3 className="text-2xl leading-tight font-extrabold tracking-tight">
               {running ? "Checking every move" : "See how well this game was played"}
             </h3>
@@ -332,7 +332,7 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
               <>
                 <progress
                   aria-label="Analysis progress"
-                  className="h-2 w-full accent-[#244214]"
+                  className="h-2 w-full accent-[#26292d]"
                   value={checked}
                   max={plies.length + 1}
                 />
@@ -343,7 +343,7 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
             ) : (
               <button
                 onClick={analyze}
-                className="w-full rounded-full bg-[#1c2a14] px-5 py-3 font-bold text-white"
+                className="w-full rounded-full bg-[#1d1f22] px-5 py-3 font-bold text-white"
               >
                 Analyze this game
               </button>
@@ -377,13 +377,13 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
         </section>
         {!done && <TimeTile game={game} plies={plies} at={at} onSelect={jumpTo} />}
         {puzzles.length > 0 && (
-          <section className="tile tile-leaf flex flex-wrap items-center justify-between gap-4">
+          <section className="tile tile-sky flex flex-wrap items-center justify-between gap-4">
             <h3 className="text-2xl leading-tight font-extrabold tracking-tight">
               Replay the {puzzles.length === 1 ? "position" : "positions"} you got wrong
             </h3>
             <button
               onClick={() => setPracticing(true)}
-              className="rounded-full bg-[#1c2a14] px-6 py-3 font-bold text-white"
+              className="rounded-full bg-[#1d1f22] px-6 py-3 font-bold text-white"
             >
               Practice {puzzles.length} {puzzles.length === 1 ? "mistake" : "mistakes"}
             </button>
@@ -415,10 +415,10 @@ function EvalBar({ evaluation, orientation }: { evaluation?: Evaluation; orienta
           className="h-full w-(--white) shrink-0 transition-[width,height] sm:h-(--white) sm:w-full"
           style={{ "--white": `${white}%` } as React.CSSProperties}
         >
-          <Paint color="#f6f7f2" />
+          <Paint color="#f7f7f7" />
         </div>
         <div className="min-h-0 min-w-0 flex-1">
-          <Paint color="#26302a" />
+          <Paint color="#26292d" />
         </div>
       </div>
       <span

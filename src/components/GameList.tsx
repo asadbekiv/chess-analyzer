@@ -1,7 +1,7 @@
 import type { GameSummary, Outcome } from "@/lib/chesscom";
 
 const OUTCOME: Record<Outcome, { label: string; className: string }> = {
-  win: { label: "Won", className: "text-good" },
+  win: { label: "Won", className: "text-ink" },
   loss: { label: "Lost", className: "text-blunder" },
   draw: { label: "Drew", className: "text-muted" },
 };

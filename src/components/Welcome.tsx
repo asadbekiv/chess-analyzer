@@ -25,7 +25,7 @@ const STEPS = [
   {
     title: "Practice your mistakes",
     text: "Get a report on your habits and replay the positions you got wrong.",
-    style: "tile-leaf",
+    style: "tile-sky",
   },
 ];
 
