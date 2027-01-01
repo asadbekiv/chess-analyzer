@@ -16,7 +16,7 @@ import type { GameSummary } from "@/lib/chesscom";
 import { playMoveSound } from "@/lib/sound";
 import { ARROW_COLOR, Board } from "./Board";
 import { MOVE_STYLE, MoveBadge } from "./MoveBadge";
-import { ResizableColumn, ResizeHandle } from "./ResizableBoard";
+import { BoardLayout, ResizeHandle } from "./ResizableBoard";
 import { SoundToggle } from "./SoundToggle";
 
 interface Props {
@@ -200,8 +200,8 @@ function PuzzleView({ puzzle, check, onSolved, onNext, onOpenMoment }: PuzzlePro
   const showAttempt = attempt && (status === "checking" || status === "solved");
 
   return (
-    <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_22rem]">
-      <ResizableColumn className="card p-2 sm:p-5">
+    <BoardLayout className="items-start max-lg:space-y-3 lg:gap-x-3">
+      <div className="card mx-auto w-full max-w-2xl p-2 sm:p-4 lg:max-w-none lg:pr-9">
         <div className="board relative">
           <Board
             orientation={ply.color === "w" ? "white" : "black"}
@@ -224,7 +224,7 @@ function PuzzleView({ puzzle, check, onSolved, onNext, onOpenMoment }: PuzzlePro
           />
           <ResizeHandle />
         </div>
-      </ResizableColumn>
+      </div>
 
       <div className="tile space-y-4">
         <div>
@@ -327,6 +327,6 @@ function PuzzleView({ puzzle, check, onSolved, onNext, onOpenMoment }: PuzzlePro
           <p className="text-sm text-muted">Hint: the best move is with the highlighted piece.</p>
         )}
       </div>
-    </div>
+    </BoardLayout>
   );
 }

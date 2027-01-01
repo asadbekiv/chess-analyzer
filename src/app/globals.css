@@ -65,6 +65,24 @@
   --board-radius: 0.25rem;
 }
 
+/* The board's column and the one beside it. ResizableBoard.tsx sets --board-size. */
+@media (width >= 64rem) {
+  .board-layout {
+    display: grid;
+    grid-template-columns:
+      max(
+        20rem,
+        min(
+          var(--board-size, min(max(24rem, 100dvh - 10rem), 100% - 24rem)),
+          /* The whole board stays in the window, and the other column stays usable. */
+          100dvh - 5rem,
+          100% - 20rem
+        )
+      )
+      minmax(0, 1fr);
+  }
+}
+
 /* iPhones zoom the whole page in when a smaller field is tapped. */
 @media (pointer: coarse) {
   input,

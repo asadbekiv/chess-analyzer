@@ -19,7 +19,7 @@ import { Paint } from "./Paint";
 import { PlayerBar } from "./PlayerBar";
 import { MoveList } from "./MoveList";
 import { PracticePanel } from "./PracticePanel";
-import { ResizableColumn, ResizeHandle } from "./ResizableBoard";
+import { BoardLayout, ResizeHandle } from "./ResizableBoard";
 import { SoundToggle } from "./SoundToggle";
 
 /** Strong enough to catch club-level mistakes, quick enough for a whole game. */
@@ -220,76 +220,74 @@ function Viewer({ game, moment, active, onBack, parsed }: Props & { parsed: Pars
   }
 
   return (
-    <div className="lg:grid lg:h-dvh lg:grid-cols-[minmax(0,1fr)_24rem] lg:grid-rows-[minmax(0,1fr)_auto]">
-      {/* On computers, the board is as large as the window's height allows, until it's resized. */}
-      <div ref={board} className="lg:row-span-2 lg:flex lg:min-h-0 lg:overflow-y-auto">
-        <ResizableColumn className="my-auto flex flex-col gap-2 py-3 sm:px-5">
-          <div className="flex items-center gap-2 px-3 sm:px-0">
+    <BoardLayout className="lg:h-dvh lg:grid-rows-[minmax(0,1fr)_auto]">
+      <div
+        ref={board}
+        className="mx-auto flex w-full max-w-2xl flex-col gap-2 py-3 sm:px-4 lg:row-span-2 lg:max-w-none lg:pr-9"
+      >
+        <div className="flex items-center gap-2 px-3 sm:px-0">
+          <button
+            onClick={onBack}
+            className="shrink-0 rounded-lg bg-raised px-3 py-2 text-sm font-semibold"
+          >
+            ←<span className="max-sm:sr-only"> Back</span>
+          </button>
+          <p className="min-w-0 flex-1 truncate text-sm text-muted">{gameType}</p>
+          <div className="flex shrink-0 gap-2">
             <button
-              onClick={onBack}
-              className="shrink-0 rounded-lg bg-raised px-3 py-2 text-sm font-semibold"
+              onClick={() => setOrientation(top)}
+              className="flex items-center gap-2 rounded-lg bg-raised px-3 py-2 text-sm font-semibold"
             >
-              ←<span className="max-sm:sr-only"> Back</span>
-            </button>
-            <p className="min-w-0 flex-1 truncate text-sm text-muted">{gameType}</p>
-            <div className="flex shrink-0 gap-2">
-              <button
-                onClick={() => setOrientation(top)}
-                className="flex items-center gap-2 rounded-lg bg-raised px-3 py-2 text-sm font-semibold"
+              <svg
+                aria-hidden
+                viewBox="0 0 24 24"
+                className="size-5 text-mark"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
               >
-                <svg
-                  aria-hidden
-                  viewBox="0 0 24 24"
-                  className="size-5 text-mark"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M7 20V4M3 8l4-4 4 4M17 4v16M13 16l4 4 4-4" />
-                </svg>
-                Flip
-              </button>
-              <SoundToggle />
-            </div>
+                <path d="M7 20V4M3 8l4-4 4 4M17 4v16M13 16l4 4 4-4" />
+              </svg>
+              Flip
+            </button>
+            <SoundToggle />
           </div>
-          <div className="px-3 sm:px-0">
-            <PlayerBar game={game} color={top} clock={clockOf(top)} toMove={turn === top[0]} />
-          </div>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <EvalBar evaluation={current} orientation={orientation} />
-            <div className="board relative min-w-0 sm:flex-1">
-              <Board
-                orientation={orientation}
-                highlights={highlights}
-                options={{
-                  id: "replay",
-                  position: last?.after ?? startFen,
-                  allowDragging: false,
-                  allowDrawingArrows: false,
-                  animationDurationInMs: 150,
-                  arrows,
-                }}
-              />
-              {last && type && (
-                <BoardBadge square={last.to} type={type} orientation={orientation} />
-              )}
-              <ResizeHandle />
-            </div>
-          </div>
-          <div className="px-3 sm:px-0">
-            <PlayerBar
-              game={game}
-              color={orientation}
-              clock={clockOf(orientation)}
-              toMove={turn === orientation[0]}
+        </div>
+        <div className="px-3 sm:px-0">
+          <PlayerBar game={game} color={top} clock={clockOf(top)} toMove={turn === top[0]} />
+        </div>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <EvalBar evaluation={current} orientation={orientation} />
+          <div className="board relative min-w-0 sm:flex-1">
+            <Board
+              orientation={orientation}
+              highlights={highlights}
+              options={{
+                id: "replay",
+                position: last?.after ?? startFen,
+                allowDragging: false,
+                allowDrawingArrows: false,
+                animationDurationInMs: 150,
+                arrows,
+              }}
             />
+            {last && type && <BoardBadge square={last.to} type={type} orientation={orientation} />}
+            <ResizeHandle />
           </div>
-        </ResizableColumn>
+        </div>
+        <div className="px-3 sm:px-0">
+          <PlayerBar
+            game={game}
+            color={orientation}
+            clock={clockOf(orientation)}
+            toMove={turn === orientation[0]}
+          />
+        </div>
       </div>
 
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-2 px-3 pb-3 sm:px-4 lg:col-start-2 lg:row-start-2 lg:flex-col-reverse lg:border-t lg:border-line lg:bg-panel lg:py-3">
+      <div className="mx-auto flex w-full max-w-2xl lg:max-w-none flex-col gap-2 px-3 pb-3 sm:px-4 lg:col-start-2 lg:row-start-2 lg:flex-col-reverse lg:border-t lg:border-line lg:bg-panel lg:py-3">
         <div className="flex gap-2">
           {nav.map(({ label, icon, to }) => (
             <button
@@ -340,7 +338,7 @@ function Viewer({ game, moment, active, onBack, parsed }: Props & { parsed: Pars
         </p>
       </div>
 
-      <div className="mx-auto w-full max-w-2xl px-3 sm:px-4 lg:col-start-2 lg:row-start-1 lg:flex lg:min-h-0 lg:flex-col lg:bg-panel lg:px-0 lg:[--tile:var(--raised)]">
+      <div className="mx-auto w-full max-w-2xl lg:max-w-none px-3 sm:px-4 lg:col-start-2 lg:row-start-1 lg:flex lg:min-h-0 lg:flex-col lg:bg-panel lg:px-0 lg:[--tile:var(--raised)]">
         <div role="tablist" aria-label="Game details" className="flex shrink-0">
           {(["analysis", "moves"] as const).map((name) => (
             <button
@@ -360,95 +358,98 @@ function Viewer({ game, moment, active, onBack, parsed }: Props & { parsed: Pars
           role="tabpanel"
           id="game-details"
           aria-labelledby={`tab-${tab}`}
-          className="space-y-3 py-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:px-3"
+          className="@container py-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:px-3"
         >
-          {error && (
-            <p role="alert" className="tile text-sm text-blunder">
-              {error}
-            </p>
-          )}
-          {tab === "moves" ? (
-            <section className="tile">
-              <h3 className="text-sm font-bold">{book.name ?? "Every move"}</h3>
-              <div className="mt-2">
-                <MoveList plies={plies} moves={moves} at={at} onSelect={setAt} />
-              </div>
-            </section>
-          ) : (
-            <>
-              {!done && (
-                <section className="tile space-y-3">
-                  <h3 className="text-xl leading-tight font-bold tracking-tight">
-                    {running ? "Checking every move" : "See how well this game was played"}
-                  </h3>
-                  {running ? (
-                    <>
-                      <progress
-                        aria-label="Analysis progress"
-                        className="h-2 w-full accent-mark"
-                        value={checked}
-                        max={plies.length + 1}
-                      />
-                      <p className="text-sm">
-                        {checked} of {plies.length + 1} positions checked
-                      </p>
-                    </>
-                  ) : (
-                    <button
-                      onClick={analyze}
-                      className="w-full rounded-lg bg-accent px-5 py-3 font-bold text-accent-ink"
-                    >
-                      Analyze this game
-                    </button>
-                  )}
-                </section>
-              )}
-              {done && (
-                <>
-                  <div className="grid grid-cols-2 gap-3">
-                    <ScoreTiles game={game} plies={plies} moves={moves} />
-                  </div>
-                  <AdvantageGraph
-                    game={game}
-                    plies={plies}
-                    moves={moves}
-                    evals={evals}
-                    at={at}
-                    onSelect={jumpTo}
-                  />
-                  <section className="tile">
-                    <MoveCounts game={game} plies={plies} moves={moves} onShow={showNext} />
+          {/* Two columns when a small board leaves the room. */}
+          <div className="grid grid-cols-1 items-start gap-3 @2xl:grid-cols-2">
+            {error && (
+              <p role="alert" className="tile text-sm text-blunder">
+                {error}
+              </p>
+            )}
+            {tab === "moves" ? (
+              <section className="tile col-span-full">
+                <h3 className="text-sm font-bold">{book.name ?? "Every move"}</h3>
+                <div className="mt-2">
+                  <MoveList plies={plies} moves={moves} at={at} onSelect={setAt} />
+                </div>
+              </section>
+            ) : (
+              <>
+                {!done && (
+                  <section className="tile space-y-3">
+                    <h3 className="text-xl leading-tight font-bold tracking-tight">
+                      {running ? "Checking every move" : "See how well this game was played"}
+                    </h3>
+                    {running ? (
+                      <>
+                        <progress
+                          aria-label="Analysis progress"
+                          className="h-2 w-full accent-mark"
+                          value={checked}
+                          max={plies.length + 1}
+                        />
+                        <p className="text-sm">
+                          {checked} of {plies.length + 1} positions checked
+                        </p>
+                      </>
+                    ) : (
+                      <button
+                        onClick={analyze}
+                        className="w-full rounded-lg bg-accent px-5 py-3 font-bold text-accent-ink"
+                      >
+                        Analyze this game
+                      </button>
+                    )}
                   </section>
-                </>
-              )}
-              {puzzles.length > 0 && (
-                <section className="tile flex flex-wrap items-center justify-between gap-4">
-                  <h3 className="text-xl leading-tight font-bold tracking-tight">
-                    Replay the {puzzles.length === 1 ? "position" : "positions"} you got wrong
-                  </h3>
-                  <button
-                    onClick={() => setPracticing(true)}
-                    className="rounded-lg bg-accent px-6 py-3 font-bold text-accent-ink"
+                )}
+                {done && (
+                  <>
+                    <div className="grid grid-cols-2 gap-3">
+                      <ScoreTiles game={game} plies={plies} moves={moves} />
+                    </div>
+                    <AdvantageGraph
+                      game={game}
+                      plies={plies}
+                      moves={moves}
+                      evals={evals}
+                      at={at}
+                      onSelect={jumpTo}
+                    />
+                    <section className="tile">
+                      <MoveCounts game={game} plies={plies} moves={moves} onShow={showNext} />
+                    </section>
+                  </>
+                )}
+                {puzzles.length > 0 && (
+                  <section className="tile flex flex-wrap items-center justify-between gap-4">
+                    <h3 className="text-xl leading-tight font-bold tracking-tight">
+                      Replay the {puzzles.length === 1 ? "position" : "positions"} you got wrong
+                    </h3>
+                    <button
+                      onClick={() => setPracticing(true)}
+                      className="rounded-lg bg-accent px-6 py-3 font-bold text-accent-ink"
+                    >
+                      Practice {puzzles.length} {puzzles.length === 1 ? "mistake" : "mistakes"}
+                    </button>
+                  </section>
+                )}
+                {game.url && (
+                  <a
+                    href={game.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="px-1 text-sm underline"
                   >
-                    Practice {puzzles.length} {puzzles.length === 1 ? "mistake" : "mistakes"}
-                  </button>
-                </section>
-              )}
-              {game.url && (
-                <a
-                  href={game.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="px-1 text-sm underline"
-                >
-                  View on Chess.com
-                </a>
-              )}
-            </>
-          )}
+                    View on Chess.com
+                  </a>
+                )}
+              </>
+            )}
+          </div>
         </div>
       </div>
-    </div>
+    </BoardLayout>
   );
 }
 

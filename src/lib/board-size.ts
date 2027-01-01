@@ -26,16 +26,20 @@ function subscribe(listener: () => void) {
 
 function setSize(next: number | null) {
   size = next;
-  try {
-    if (next === null) localStorage.removeItem(KEY);
-    else localStorage.setItem(KEY, String(next));
-  } catch {
-    // Storage is blocked; the size lasts until the page is closed.
-  }
   listeners.forEach((listener) => listener());
 }
 
-/** The board width the visitor chose, shared by every board that can be resized. */
-export function useBoardSize(): [number | null, (size: number | null) => void] {
-  return [useSyncExternalStore(subscribe, read, () => null), setSize];
+/** Remembers the current size. Separate, so that dragging doesn't write at every step. */
+function saveSize() {
+  try {
+    if (size) localStorage.setItem(KEY, String(size));
+    else localStorage.removeItem(KEY);
+  } catch {
+    // Storage is blocked; the size lasts until the page is closed.
+  }
+}
+
+/** The width of the board's column the visitor chose, shared by games and practice. */
+export function useBoardSize(): [number | null, typeof setSize, typeof saveSize] {
+  return [useSyncExternalStore(subscribe, read, () => null), setSize, saveSize];
 }
