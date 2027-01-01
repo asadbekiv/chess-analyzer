@@ -19,7 +19,7 @@ Then open http://localhost:3000.
 - `src/lib/classify.ts` labels each move: brilliant, great, best, book, miss, blunder and so on
 - `src/lib/report.ts` checks many games at once and turns them into statistics and advice
 - `src/lib/practice.ts` turns the mistakes a report finds into puzzles
-- `src/lib/sound.ts` plays the move sounds
+- `src/lib/sound.ts` synthesizes the move sounds
 - `scripts/copy-engine.mjs` copies the engine into `public/engine` before `dev` and `build`
 
 ## Deployment
@@ -32,6 +32,3 @@ a public repository with **Settings → Pages → Source** set to **GitHub Actio
 GPL-3.0; see [LICENSE](LICENSE). The site includes
 [Stockfish.js](https://github.com/nmrugg/stockfish.js), which is also GPL-3.0.
 Opening names come from [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) (CC0).
-Move sounds are by [Enigmahack](https://github.com/Enigmahack), from
-[Lichess](https://github.com/lichess-org/lila) (AGPL-3.0-or-later, see
-[public/sounds/LICENSE.txt](public/sounds/LICENSE.txt)).

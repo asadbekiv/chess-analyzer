@@ -1,57 +1,27 @@
 import { useSyncExternalStore } from "react";
-import { assetUrl } from "./assets";
 
-/**
- * Sound sets by Enigmahack from Lichess (github.com/lichess-org/lila), licensed
- * AGPL-3.0-or-later. Lichess's other sets, its default included, aren't free.
- */
-export const SOUND_SETS = [
-  { id: "sfx", name: "Click (SFX)" },
-  { id: "piano", name: "Piano" },
-  { id: "nes", name: "Retro game (NES)" },
-  { id: "futuristic", name: "Futuristic" },
-] as const;
-export type SoundSet = (typeof SOUND_SETS)[number]["id"];
+// Move sounds are synthesized, so there are no audio files to load or license.
 
-interface SoundSettings {
-  enabled: boolean;
-  set: SoundSet;
-}
-
-const VOLUME = 0.5;
-/** A sound that would come later than this is skipped rather than played late. */
-const MAX_DELAY_MS = 500;
-const ENABLED_KEY = "chess-analyzer:v1:sound";
-const SET_KEY = "chess-analyzer:v1:sound-set";
-const DEFAULTS: SoundSettings = { enabled: true, set: "sfx" };
-
+const STORAGE_KEY = "chess-analyzer:v1:sound";
 const listeners = new Set<() => void>();
-let settings: SoundSettings | undefined;
+let enabled: boolean | undefined;
 let context: AudioContext | undefined;
-const files = new Map<string, Promise<ArrayBuffer>>();
-const decoded = new Map<string, Promise<AudioBuffer>>();
 
-function getSettings(): SoundSettings {
-  if (!settings) {
-    settings = DEFAULTS;
+function isEnabled(): boolean {
+  if (enabled === undefined) {
     try {
-      const saved = localStorage.getItem(SET_KEY);
-      settings = {
-        enabled: localStorage.getItem(ENABLED_KEY) !== "off",
-        set: SOUND_SETS.find((s) => s.id === saved)?.id ?? DEFAULTS.set,
-      };
+      enabled = localStorage.getItem(STORAGE_KEY) !== "off";
     } catch {
-      // Storage is blocked; keep the defaults.
+      enabled = true;
     }
   }
-  return settings;
+  return enabled;
 }
 
-function changeSettings(change: Partial<SoundSettings>) {
-  settings = { ...getSettings(), ...change };
+function setEnabled(on: boolean) {
+  enabled = on;
   try {
-    localStorage.setItem(ENABLED_KEY, settings.enabled ? "on" : "off");
-    localStorage.setItem(SET_KEY, settings.set);
+    localStorage.setItem(STORAGE_KEY, on ? "on" : "off");
   } catch {
     // Storage is blocked; the choice lasts until the page is closed.
   }
@@ -63,62 +33,79 @@ function subscribe(notify: () => void) {
   return () => listeners.delete(notify);
 }
 
-/** The sound settings, and a function to change them. Shared by the whole page. */
-export function useSoundSettings(): [SoundSettings, (change: Partial<SoundSettings>) => void] {
-  return [useSyncExternalStore(subscribe, getSettings, () => DEFAULTS), changeSettings];
+/** Whether sound is on, and a function to change it. Shared by the whole page. */
+export function useSoundEnabled(): [boolean, (on: boolean) => void] {
+  return [useSyncExternalStore(subscribe, isEnabled, () => true), setEnabled];
 }
 
-function download(path: string): Promise<ArrayBuffer> {
-  let file = files.get(path);
-  if (!file) {
-    file = fetch(assetUrl(`/sounds/${path}.mp3`)).then((res) => {
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return res.arrayBuffer();
-    });
-    files.set(path, file);
+/** A piece landing on a wooden board: a low thud under a short click. */
+function knock(ctx: BaseAudioContext, at: number, pitch: number, volume: number) {
+  const thud = ctx.createOscillator();
+  const thudGain = ctx.createGain();
+  thud.frequency.setValueAtTime(pitch, at);
+  thud.frequency.exponentialRampToValueAtTime(pitch / 2, at + 0.08);
+  thudGain.gain.setValueAtTime(volume, at);
+  thudGain.gain.exponentialRampToValueAtTime(0.001, at + 0.1);
+  thud.connect(thudGain).connect(ctx.destination);
+  thud.start(at);
+  thud.stop(at + 0.1);
+
+  const length = Math.ceil(ctx.sampleRate * 0.04);
+  const noise = ctx.createBuffer(1, length, ctx.sampleRate);
+  const samples = noise.getChannelData(0);
+  for (let i = 0; i < length; i++) samples[i] = (Math.random() * 2 - 1) * (1 - i / length) ** 4;
+  const click = ctx.createBufferSource();
+  const filter = ctx.createBiquadFilter();
+  const clickGain = ctx.createGain();
+  click.buffer = noise;
+  filter.type = "bandpass";
+  filter.frequency.value = pitch * 7;
+  clickGain.gain.value = volume;
+  click.connect(filter).connect(clickGain).connect(ctx.destination);
+  click.start(at);
+}
+
+function tone(ctx: BaseAudioContext, at: number, pitch: number, seconds: number) {
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = "triangle";
+  osc.frequency.value = pitch;
+  gain.gain.setValueAtTime(0.0001, at);
+  gain.gain.exponentialRampToValueAtTime(0.15, at + 0.01);
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + seconds);
+  osc.connect(gain).connect(ctx.destination);
+  osc.start(at);
+  osc.stop(at + seconds);
+}
+
+/** Schedules the sound for a move, chosen from its notation, e.g. "Qxf7#". */
+export function scheduleMoveSound(ctx: BaseAudioContext, san: string, at: number) {
+  if (san.startsWith("O-O")) {
+    knock(ctx, at, 230, 0.4);
+    knock(ctx, at + 0.11, 260, 0.4);
+  } else if (san.includes("x")) {
+    knock(ctx, at, 330, 0.5);
+    knock(ctx, at + 0.045, 210, 0.45);
+  } else {
+    knock(ctx, at, 240, 0.45);
   }
-  return file;
-}
-
-/** Fetches a set ahead of time, so the first move isn't late. */
-export function preloadSounds(set: SoundSet) {
-  // A failed download only means silence.
-  for (const name of ["move", "capture"]) download(`${set}/${name}`).catch(() => {});
-}
-
-async function play(path: string, delaySeconds: number, maxWaitMs: number) {
-  const asked = performance.now();
-  try {
-    const ctx = (context ??= new AudioContext());
-    // Browsers suspend audio until the first interaction, and sometimes later.
-    if (ctx.state !== "running") void ctx.resume().catch(() => {});
-    let sound = decoded.get(path);
-    if (!sound) {
-      // Decoding empties the buffer it's given, so it gets a copy.
-      sound = download(path).then((file) => ctx.decodeAudioData(file.slice(0)));
-      decoded.set(path, sound);
-    }
-    const buffer = await sound;
-    if (performance.now() - asked > maxWaitMs) return;
-    const source = ctx.createBufferSource();
-    const gain = ctx.createGain();
-    source.buffer = buffer;
-    gain.gain.value = VOLUME;
-    source.connect(gain).connect(ctx.destination);
-    source.start(ctx.currentTime + delaySeconds);
-  } catch {
-    // No audio on this device; the board works the same without it.
+  if (san.endsWith("#")) {
+    tone(ctx, at + 0.08, 523, 0.25);
+    tone(ctx, at + 0.22, 784, 0.45);
+  } else if (san.endsWith("+")) {
+    tone(ctx, at + 0.06, 880, 0.18);
   }
 }
 
 /** Plays a move's sound if sound is on. Call it in response to a click or key. */
 export function playMoveSound(san: string) {
-  const { enabled, set } = getSettings();
-  if (enabled) void play(`${set}/${san.includes("x") ? "capture" : "move"}`, 0, MAX_DELAY_MS);
-}
-
-/** Plays a move and then a capture, to show what a set sounds like. */
-export function previewSounds(set: SoundSet) {
-  void play(`${set}/move`, 0, 5000);
-  void play(`${set}/capture`, 0.6, 5000);
+  if (!isEnabled()) return;
+  try {
+    context ??= new AudioContext();
+    // Browsers suspend audio until the first interaction, and sometimes later.
+    if (context.state !== "running") void context.resume().catch(() => {});
+    scheduleMoveSound(context, san, context.currentTime);
+  } catch {
+    // No audio on this device; the board works the same without it.
+  }
 }

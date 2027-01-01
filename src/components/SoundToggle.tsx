@@ -1,14 +1,12 @@
 "use client";
 
-import { useEffect } from "react";
-import { preloadSounds, useSoundSettings } from "@/lib/sound";
+import { useSoundEnabled } from "@/lib/sound";
 
 export function SoundToggle() {
-  const [{ enabled, set }, change] = useSoundSettings();
-  useEffect(() => preloadSounds(set), [set]);
+  const [enabled, setEnabled] = useSoundEnabled();
   return (
     <button
-      onClick={() => change({ enabled: !enabled })}
+      onClick={() => setEnabled(!enabled)}
       title={enabled ? "Turn sound off" : "Turn sound on"}
       className="flex items-center gap-2 rounded-md border border-accent bg-panel px-3 py-1.5 text-sm font-medium"
     >
