@@ -32,6 +32,5 @@ a public repository with **Settings → Pages → Source** set to **GitHub Actio
 GPL-3.0; see [LICENSE](LICENSE). The site includes
 [Stockfish.js](https://github.com/nmrugg/stockfish.js), which is also GPL-3.0.
 Opening names come from [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) (CC0).
-Move sounds are by [Enigmahack](https://github.com/Enigmahack), from
-[Lichess](https://github.com/lichess-org/lila) (AGPL-3.0-or-later, see
-[public/sounds/LICENSE.txt](public/sounds/LICENSE.txt)).
+Move sounds come from several free projects, credited in
+[public/sounds/CREDITS.txt](public/sounds/CREDITS.txt).
