@@ -1,7 +1,6 @@
 "use client";
 
-import { Chessboard } from "react-chessboard";
-import { BOARD_COLORS } from "@/lib/board";
+import { Board } from "./Board";
 import { BoardBadge } from "./MoveBadge";
 
 /** Morphy's "Opera Game", Paris 1858, one of the best-known games ever played. */
@@ -17,6 +16,8 @@ const STEPS = [
   ["See every move judged", "From brilliant to blunder, with the better move shown on the board."],
   ["Practice your mistakes", "Get a report on your habits and replay the positions you got wrong."],
 ];
+
+const HIGHLIGHTS = { d8: "#2f7d3b99", d1: "#2f7d3b99" };
 
 export function Welcome({ onExample }: { onExample: () => void }) {
   return (
@@ -52,14 +53,14 @@ export function Welcome({ onExample }: { onExample: () => void }) {
         </p>
       </div>
       <div aria-hidden inert className="board relative mx-auto w-full max-w-88">
-        <Chessboard
+        <Board
+          orientation="white"
+          highlights={HIGHLIGHTS}
           options={{
             id: "welcome",
             position: "1n1Rkb1r/p4ppp/4q3/4p1B1/4P3/8/PPP2PPP/2K5 b - - 0 1",
             allowDragging: false,
             allowDrawingArrows: false,
-            squareStyles: { d8: { backgroundColor: "#2f7d3b99" }, d1: { backgroundColor: "#2f7d3b99" } },
-            ...BOARD_COLORS,
           }}
         />
         <BoardBadge square="d8" type="best" orientation="white" />

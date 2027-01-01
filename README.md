@@ -35,3 +35,4 @@ GPL-3.0; see [LICENSE](LICENSE). The site includes
 [Stockfish.js](https://github.com/nmrugg/stockfish.js), which is also GPL-3.0.
 Opening names come from [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) (CC0).
 Move sounds are by [Kenney](https://kenney.nl) (CC0).
+The pieces in `public/pieces.png` are from [react-chessboard](https://github.com/Clariity/react-chessboard) (MIT).

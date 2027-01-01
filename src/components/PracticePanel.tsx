@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Chessboard } from "react-chessboard";
 import { Engine } from "@/lib/engine";
 import { moveNumber, parsePgn } from "@/lib/game";
 import {
@@ -14,8 +13,8 @@ import {
 } from "@/lib/practice";
 import type { Moment } from "@/lib/report";
 import type { GameSummary } from "@/lib/chesscom";
-import { ARROW_COLOR, BOARD_COLORS } from "@/lib/board";
 import { playMoveSound } from "@/lib/sound";
+import { ARROW_COLOR, Board } from "./Board";
 import { MOVE_STYLE, MoveBadge } from "./MoveBadge";
 import { SoundToggle } from "./SoundToggle";
 
@@ -186,13 +185,12 @@ function PuzzleView({ puzzle, check, onSolved, onNext, onOpenMoment }: PuzzlePro
     else if (picked && !play(picked, square)) setPicked(null);
   }
 
-  const styles: Record<string, React.CSSProperties> = {};
+  const highlights: Record<string, string> = {};
   if (previous && !done) {
-    for (const s of [previous.from, previous.to])
-      styles[s] = { backgroundColor: "rgba(235, 190, 60, 0.5)" };
+    for (const s of [previous.from, previous.to]) highlights[s] = "rgba(235, 190, 60, 0.5)";
   }
-  if (hinted && !done) styles[from] = { backgroundColor: `${MOVE_STYLE.best.color}cc` };
-  if (picked) styles[picked] = { backgroundColor: "rgba(235, 190, 60, 0.8)" };
+  if (hinted && !done) highlights[from] = `${MOVE_STYLE.best.color}cc`;
+  if (picked) highlights[picked] = "rgba(235, 190, 60, 0.8)";
 
   const side = ply.color === "w" ? "White" : "Black";
   const opponent = game.playerColor === "white" ? game.black.name : game.white.name;
@@ -202,11 +200,12 @@ function PuzzleView({ puzzle, check, onSolved, onNext, onOpenMoment }: PuzzlePro
     <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,36rem)_minmax(0,1fr)]">
       <div className="mx-auto w-full max-w-xl">
         <div className="board board-wide">
-          <Chessboard
+          <Board
+            orientation={ply.color === "w" ? "white" : "black"}
+            highlights={highlights}
             options={{
               id: "practice",
               position: showAttempt ? attempt.after : fen,
-              boardOrientation: ply.color === "w" ? "white" : "black",
               allowDrawingArrows: false,
               allowDragging: canMove,
               animationDurationInMs: 150,
@@ -214,12 +213,10 @@ function PuzzleView({ puzzle, check, onSolved, onNext, onOpenMoment }: PuzzlePro
               onPieceDrop: ({ sourceSquare, targetSquare }) =>
                 targetSquare !== null && play(sourceSquare, targetSquare),
               onSquareClick: ({ piece, square }) => clickSquare(square, piece?.pieceType),
-              squareStyles: styles,
               arrows:
                 status === "revealed"
                   ? [{ startSquare: from, endSquare: to, color: ARROW_COLOR }]
                   : [],
-              ...BOARD_COLORS,
             }}
           />
         </div>

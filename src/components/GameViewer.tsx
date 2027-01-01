@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Chessboard } from "react-chessboard";
 import type { Color, GameSummary } from "@/lib/chesscom";
 import { findBookLine, type BookLine } from "@/lib/book";
 import { classifyMove, MOVE_CLASSES, type ClassifiedMove, type MoveClass } from "@/lib/classify";
@@ -11,9 +10,10 @@ import { runOnEngines, type Evaluation } from "@/lib/engine";
 import { parsePgn, uciToSan, type ParsedGame } from "@/lib/game";
 import { formatScore, winPercent } from "@/lib/analysis";
 import type { Moment } from "@/lib/report";
+import { ARROW_COLOR, Board } from "./Board";
 import { BoardBadge, MOVE_STYLE, MoveBadge } from "./MoveBadge";
-import { ARROW_COLOR, BOARD_COLORS } from "@/lib/board";
 import { playMoveSound } from "@/lib/sound";
+import { Paint } from "./Paint";
 import { MoveList } from "./MoveList";
 import { SoundToggle } from "./SoundToggle";
 
@@ -135,9 +135,10 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
   }, [at, evals, fromReport, game.playerColor, last, plies, type]);
 
   const highlight = type ? `${MOVE_STYLE[type].color}99` : "rgba(235, 190, 60, 0.5)";
-  const squareStyles = last
-    ? Object.fromEntries([last.from, last.to].map((s) => [s, { backgroundColor: highlight }]))
-    : {};
+  const highlights = useMemo(
+    () => (last ? { [last.from]: highlight, [last.to]: highlight } : undefined),
+    [last, highlight],
+  );
   const arrows = better
     ? [{ startSquare: better.slice(0, 2), endSquare: better.slice(2, 4), color: ARROW_COLOR }]
     : [];
@@ -188,17 +189,16 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
         <div className="flex flex-col gap-2 sm:flex-row">
           <EvalBar evaluation={current} orientation={orientation} />
           <div className="board board-wide relative min-w-0 sm:flex-1">
-            <Chessboard
+            <Board
+              orientation={orientation}
+              highlights={highlights}
               options={{
                 id: "replay",
                 position: last?.after ?? startFen,
-                boardOrientation: orientation,
                 allowDragging: false,
                 allowDrawingArrows: false,
                 animationDurationInMs: 150,
-                squareStyles,
                 arrows,
-                ...BOARD_COLORS,
               }}
             />
             {last && type && <BoardBadge square={last.to} type={type} orientation={orientation} />}
@@ -302,8 +302,10 @@ function PlayerName({ game, color }: { game: GameSummary; color: Color }) {
     <p className="flex min-w-0 items-center gap-2 text-sm">
       <span
         aria-hidden
-        className={`size-3 shrink-0 rounded-full border border-muted ${color === "white" ? "bg-white" : "bg-black"}`}
-      />
+        className="size-3 shrink-0 overflow-hidden rounded-full border border-muted"
+      >
+        <Paint color={color === "white" ? "#ffffff" : "#000000"} />
+      </span>
       <span className="truncate font-medium">{name}</span>
       {rating && <span className="text-muted">{rating}</span>}
     </p>
@@ -320,12 +322,17 @@ function EvalBar({ evaluation, orientation }: { evaluation?: Evaluation; orienta
     <div className="flex items-center gap-2 sm:w-9 sm:flex-col sm:gap-1">
       <div
         aria-hidden
-        className={`flex h-3 flex-1 overflow-hidden rounded-sm border border-line bg-[#26302a] sm:h-auto sm:w-4 ${direction} ${evaluation ? "" : "opacity-30"}`}
+        className={`flex h-3 flex-1 overflow-hidden rounded-sm border border-line sm:h-auto sm:w-4 ${direction} ${evaluation ? "" : "opacity-30"}`}
       >
         <div
-          className="h-full w-(--white) bg-[#f6f7f2] transition-[width,height] sm:h-(--white) sm:w-full"
+          className="h-full w-(--white) shrink-0 transition-[width,height] sm:h-(--white) sm:w-full"
           style={{ "--white": `${white}%` } as React.CSSProperties}
-        />
+        >
+          <Paint color="#f6f7f2" />
+        </div>
+        <div className="min-h-0 min-w-0 flex-1">
+          <Paint color="#26302a" />
+        </div>
       </div>
       <span
         aria-label={label ? `Evaluation ${label}` : undefined}
