@@ -1,19 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Engine } from "@/lib/engine";
-import { moveNumber, parsePgn } from "@/lib/game";
-import {
-  isGoodEnough,
-  loadSolved,
-  saveSolved,
-  tryMove,
-  type Attempt,
-  type Puzzle,
-} from "@/lib/practice";
+import { useMemo, useState } from "react";
+import { moveNumber, parsePgn, tryMove, type Ply } from "@/lib/game";
+import { isGoodEnough, loadSolved, saveSolved, type Puzzle } from "@/lib/practice";
 import type { Moment } from "@/lib/report";
 import type { GameSummary } from "@/lib/chesscom";
 import { playMoveSound } from "@/lib/sound";
+import { useEngine } from "@/lib/use-engine";
 import { ARROW_COLOR, Board } from "./Board";
 import { MOVE_STYLE, MoveBadge } from "./MoveBadge";
 import { BoardLayout, ResizeHandle } from "./ResizableBoard";
@@ -32,29 +25,10 @@ export function PracticePanel({ puzzles, exitLabel, onExit, onOpenMoment }: Prop
   const [queue, setQueue] = useState(() => puzzles.filter((p) => !solved.has(p.id)));
   /** Changes with every puzzle shown, so one that comes back starts fresh. */
   const [turn, setTurn] = useState(0);
-  const engine = useRef<Promise<Engine> | null>(null);
+  const withEngine = useEngine();
 
-  useEffect(
-    () => () => {
-      engine.current?.then((e) => e.dispose()).catch(() => {});
-      engine.current = null;
-    },
-    [],
-  );
-
-  async function check(fen: string, attempt: Attempt): Promise<boolean> {
-    engine.current ??= (async () => {
-      const e = new Engine();
-      await e.init();
-      return e;
-    })();
-    try {
-      return await isGoodEnough(await engine.current, fen, attempt);
-    } catch (err) {
-      engine.current = null;
-      throw err;
-    }
-  }
+  const check = (fen: string, attempt: Ply) =>
+    withEngine((engine) => isGoodEnough(engine, fen, attempt));
 
   function markSolved(id: string) {
     const next = new Set(solved).add(id);
@@ -125,7 +99,7 @@ type Status = "waiting" | "checking" | "wrong" | "repeated" | "solved" | "reveal
 
 interface PuzzleProps {
   puzzle: Puzzle;
-  check: (fen: string, attempt: Attempt) => Promise<boolean>;
+  check: (fen: string, attempt: Ply) => Promise<boolean>;
   /** Called only for a first try without a hint. */
   onSolved: () => void;
   onNext: () => void;
@@ -140,7 +114,7 @@ function PuzzleView({ puzzle, check, onSolved, onNext, onOpenMoment }: PuzzlePro
   }, [game.pgn, moment.at]);
 
   const [status, setStatus] = useState<Status>("waiting");
-  const [attempt, setAttempt] = useState<Attempt | null>(null);
+  const [attempt, setAttempt] = useState<Ply | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [hinted, setHinted] = useState(false);
   const [clean, setClean] = useState(true);
@@ -161,7 +135,7 @@ function PuzzleView({ puzzle, check, onSolved, onNext, onOpenMoment }: PuzzlePro
     return true;
   }
 
-  async function judge(move: Attempt) {
+  async function judge(move: Ply) {
     const isBest = move.uci === moment.bestUci;
     if (move.uci === ply.uci) {
       setClean(false);

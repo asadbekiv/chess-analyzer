@@ -113,3 +113,14 @@ export function uciToSan(fen: string, uci: string): string {
   });
   return move.san;
 }
+
+/** The move as played, always promoting to a queen, or null if it's illegal. */
+export function tryMove(fen: string, from: string, to: string): Ply | null {
+  try {
+    const move = new Chess(fen).move({ from, to, promotion: "q" });
+    const { san, lan, color, before, after } = move;
+    return { san, from, to, uci: lan, color, before, after };
+  } catch {
+    return null;
+  }
+}

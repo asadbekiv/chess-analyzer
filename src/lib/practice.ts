@@ -1,7 +1,7 @@
-import { Chess } from "chess.js";
 import { winPercent } from "./analysis";
 import type { GameSummary } from "./chesscom";
 import type { Engine } from "./engine";
+import type { Ply } from "./game";
 import type { Moment } from "./report";
 
 const SOLVED_KEY = "chess-analyzer:v1:solved";
@@ -51,29 +51,8 @@ export function saveSolved(solved: Set<string>) {
   }
 }
 
-export interface Attempt {
-  uci: string;
-  san: string;
-  /** The position once the move is played. */
-  after: string;
-}
-
-/** The move as played, always promoting to a queen, or null if it's illegal. */
-export function tryMove(fen: string, from: string, to: string): Attempt | null {
-  try {
-    const move = new Chess(fen).move({ from, to, promotion: "q" });
-    return { uci: move.lan, san: move.san, after: move.after };
-  } catch {
-    return null;
-  }
-}
-
 /** Whether a move other than the engine's favorite is about as good. */
-export async function isGoodEnough(
-  engine: Engine,
-  fen: string,
-  attempt: Attempt,
-): Promise<boolean> {
+export async function isGoodEnough(engine: Engine, fen: string, attempt: Ply): Promise<boolean> {
   const before = await engine.evaluate(fen, DEPTH);
   const after = await engine.evaluate(attempt.after, DEPTH);
   const loss = winPercent(before.score) - winPercent(after.score);

@@ -6,7 +6,7 @@ import { findBookLine, type BookLine } from "@/lib/book";
 import { classifyMove, type MoveClass } from "@/lib/classify";
 import { explainMove } from "@/lib/explain";
 import { runOnEngines, type Evaluation } from "@/lib/engine";
-import { parsePgn, uciToSan, type ParsedGame } from "@/lib/game";
+import { moveNumber, parsePgn, tryMove, uciToSan, type ParsedGame, type Ply } from "@/lib/game";
 import { describeTimeControl, formatSpent } from "@/lib/clock";
 import { formatScore, winPercent } from "@/lib/analysis";
 import { buildPuzzles } from "@/lib/practice";
@@ -15,6 +15,7 @@ import { ARROW_COLOR, Board } from "./Board";
 import { AdvantageGraph, MoveCounts, ScoreTiles } from "./GameTiles";
 import { BoardBadge, MOVE_STYLE, MoveBadge } from "./MoveBadge";
 import { playMoveSound } from "@/lib/sound";
+import { useEvaluations } from "@/lib/use-engine";
 import { Paint } from "./Paint";
 import { PlayerBar } from "./PlayerBar";
 import { MoveList } from "./MoveList";
@@ -24,6 +25,7 @@ import { SoundToggle } from "./SoundToggle";
 
 /** Strong enough to catch club-level mistakes, quick enough for a whole game. */
 const DEPTH = 14;
+const YELLOW = "rgba(235, 190, 60, 0.5)";
 /** Moves worth explaining. */
 const WEAK = new Set<MoveClass>(["inaccuracy", "miss", "mistake", "blunder"]);
 
@@ -51,8 +53,11 @@ export function GameViewer(props: Props) {
 
 function Viewer({ game, moment, active, onBack, parsed }: Props & { parsed: ParsedGame }) {
   const { plies, startFen, timeControl } = parsed;
-  /** Number of moves played on the board; 0 is the starting position. */
+  /** Number of the game's moves played; 0 is the starting position. */
   const [at, setAt] = useState(moment?.at ?? 0);
+  /** The visitor's own moves from there, and how many are on the board: always at least one. */
+  const [tries, setTries] = useState<{ plies: Ply[]; at: number } | null>(null);
+  const [picked, setPicked] = useState<{ square: string; fen: string } | null>(null);
   const [orientation, setOrientation] = useState<Color>(game.playerColor ?? "white");
   /** evals[i] is the position after i moves. */
   const [evals, setEvals] = useState<(Evaluation | undefined)[]>([]);
@@ -63,35 +68,70 @@ function Viewer({ game, moment, active, onBack, parsed }: Props & { parsed: Pars
   const [tab, setTab] = useState<"analysis" | "moves">("analysis");
   const job = useRef<AbortController | null>(null);
   const board = useRef<HTMLDivElement>(null);
+  const controls = useRef<HTMLDivElement>(null);
+
+  /** What the board steps through: the game, or the game up to `at` and then the tries. */
+  const line = useMemo(
+    () => (tries ? [...plies.slice(0, at), ...tries.plies] : plies),
+    [at, plies, tries],
+  );
+  const shown = at + (tries?.at ?? 0);
+  const last = shown > 0 ? line[shown - 1] : null;
+  const position = last?.after ?? startFen;
+
+  /** Steps along `line`. Going back to a position of the game drops the tries. */
+  function go(to: number) {
+    if (tries && to > at) setTries({ ...tries, at: to - at });
+    else {
+      setTries(null);
+      setAt(to);
+    }
+  }
+
+  function play(from: string, to: string): boolean {
+    const ply = tryMove(position, from, to);
+    if (!ply) return false;
+    setPicked(null);
+    if (line[shown]?.uci === ply.uci) go(shown + 1);
+    else setTries({ plies: [...line.slice(at, shown), ply], at: shown - at + 1 });
+    return true;
+  }
+
+  function clickSquare(square: string, piece: string | undefined) {
+    const from = picked?.fen === position ? picked.square : undefined;
+    if (piece?.startsWith(turn)) setPicked(square === from ? null : { square, fen: position });
+    else if (from && !play(from, square)) setPicked(null);
+  }
 
   useEffect(() => {
     if (practicing || !active) return;
     function onKey(e: KeyboardEvent) {
       if (e.altKey || e.ctrlKey || e.metaKey) return;
       if (e.target instanceof HTMLElement && e.target.closest("input, textarea")) return;
-      const step = {
-        ArrowLeft: (i: number) => Math.max(0, i - 1),
-        ArrowRight: (i: number) => Math.min(plies.length, i + 1),
-        Home: () => 0,
-        End: () => plies.length,
+      const to = {
+        ArrowLeft: Math.max(0, shown - 1),
+        ArrowRight: Math.min(line.length, shown + 1),
+        Home: 0,
+        End: line.length,
+        Escape: at,
       }[e.key];
-      if (!step) return;
+      if (to === undefined) return;
       e.preventDefault();
-      setAt(step);
+      go(to);
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [active, plies.length, practicing]);
+  });
 
   useEffect(() => () => job.current?.abort(), []);
 
-  // However the board got to a new move: buttons, keys or the move list.
-  const heard = useRef(at);
+  // However the board got to a new position: buttons, keys, the move list or a try.
+  const heard = useRef(position);
   useEffect(() => {
-    if (heard.current === at) return;
-    heard.current = at;
-    void playMoveSound(at > 0 ? plies[at - 1].san : "");
-  }, [at, plies]);
+    if (heard.current === position) return;
+    heard.current = position;
+    void playMoveSound(last?.san ?? "");
+  }, [position, last]);
 
   const moves = useMemo(
     () => plies.map((_, i) => classifyMove(plies, evals, i, book.length)),
@@ -125,40 +165,64 @@ function Viewer({ game, moment, active, onBack, parsed }: Props & { parsed: Pars
 
   const checked = evals.filter(Boolean).length;
   const done = checked === plies.length + 1;
-  const last = at > 0 ? plies[at - 1] : null;
-  const current = evals[at];
-  const move = moves[at - 1];
-  const fromReport = !move && moment?.at === at ? moment : undefined;
+
+  // A try is judged by the positions before and after it. The game's own may not be checked yet.
+  const known = tries ? evals.slice(0, at + 1) : evals;
+  const { found, failed, retry } = useEvaluations(
+    tries ? [position, last!.before].filter((_, i) => !known[shown - i]) : [],
+    DEPTH,
+  );
+  const current = known[shown] ?? (tries ? found[position] : undefined);
+  const before = known[shown - 1] ?? (tries ? found[last!.before] : undefined);
+  const move = useMemo(() => {
+    if (!tries) return moves[shown - 1];
+    const around: (Evaluation | undefined)[] = evals.slice(0, Math.min(at + 1, shown - 1));
+    around[shown - 1] = before;
+    around[shown] = current;
+    // Tries aren't the game's opening, even this early.
+    return classifyMove(line, around, shown - 1, 0);
+  }, [at, before, current, evals, line, moves, shown, tries]);
+  const fromReport = !tries && !move && moment?.at === at ? moment : undefined;
   const type: MoveClass | undefined = move?.class ?? fromReport?.judgement;
-  const best = fromReport ? fromReport.bestUci : evals[at - 1]?.bestMove;
+  const best = fromReport ? fromReport.bestUci : before?.bestMove;
   const better = type && type !== "book" && best !== last?.uci ? best : undefined;
+  /** The best answer to a try. */
+  const reply = tries ? current?.bestMove : undefined;
+
+  // On phones, what Stockfish says about a try would otherwise be below the screen.
+  useEffect(() => {
+    if (tries) controls.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [tries, type]);
 
   const why = useMemo(() => {
-    const before = evals[at - 1];
-    const after = evals[at];
     if (fromReport) return fromReport.why;
-    if (!last || !type || !WEAK.has(type) || !before || !after) return undefined;
+    if (!last || !type || !WEAK.has(type) || !before || !current) return undefined;
     const color = last.color === "w" ? "white" : "black";
     const whose = !game.playerColor
       ? `${last.color === "w" ? "White" : "Black"}'s`
       : game.playerColor === color
         ? "your"
         : "their";
-    return explainMove(last, plies[at - 2], before, after, whose);
-  }, [at, evals, fromReport, game.playerColor, last, plies, type]);
+    return explainMove(last, line[shown - 2], before, current, whose);
+  }, [before, current, fromReport, game.playerColor, last, line, shown, type]);
 
-  const highlight = type ? `${MOVE_STYLE[type].color}99` : "rgba(235, 190, 60, 0.5)";
+  const highlight = type ? `${MOVE_STYLE[type].color}99` : YELLOW;
+  const pickedHere = picked?.fen === position ? picked.square : undefined;
   const highlights = useMemo(
-    () => (last ? { [last.from]: highlight, [last.to]: highlight } : undefined),
-    [last, highlight],
+    () => ({
+      ...(last && { [last.from]: highlight, [last.to]: highlight }),
+      ...(pickedHere && { [pickedHere]: "rgba(235, 190, 60, 0.8)" }),
+    }),
+    [last, highlight, pickedHere],
   );
-  const arrows = better
-    ? [{ startSquare: better.slice(0, 2), endSquare: better.slice(2, 4), color: ARROW_COLOR }]
+  const arrow = tries ? reply : better;
+  const arrows = arrow
+    ? [{ startSquare: arrow.slice(0, 2), endSquare: arrow.slice(2, 4), color: ARROW_COLOR }]
     : [];
 
   /** Jumps to a move, bringing the board back if it has scrolled away, as on phones. */
   function jumpTo(to: number) {
-    setAt(to);
+    go(to);
     board.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
 
@@ -175,7 +239,7 @@ function Viewer({ game, moment, active, onBack, parsed }: Props & { parsed: Pars
     if (!plies.some((p) => p.clock !== undefined)) return undefined;
     return plies.slice(0, at).findLast((p) => p.color === color[0])?.clock ?? timeControl?.base;
   }
-  const turn = (last?.after ?? startFen).split(" ")[1];
+  const turn = position.split(" ")[1];
   const gameType = [
     game.event,
     game.timeClass && game.timeClass[0].toUpperCase() + game.timeClass.slice(1),
@@ -186,9 +250,9 @@ function Viewer({ game, moment, active, onBack, parsed }: Props & { parsed: Pars
 
   const nav = [
     { label: "First move", icon: "M6 5v14M19 5v14L9 12z", to: 0 },
-    { label: "Previous move", icon: "M17 5v14L7 12z", to: at - 1 },
-    { label: "Next move", icon: "M7 5v14l10-7z", to: at + 1 },
-    { label: "Last move", icon: "M18 5v14M5 5v14l10-7z", to: plies.length },
+    { label: "Previous move", icon: "M17 5v14L7 12z", to: shown - 1 },
+    { label: "Next move", icon: "M7 5v14l10-7z", to: shown + 1 },
+    { label: "Last move", icon: "M18 5v14M5 5v14l10-7z", to: line.length },
   ];
   const top: Color = orientation === "white" ? "black" : "white";
 
@@ -212,7 +276,7 @@ function Viewer({ game, moment, active, onBack, parsed }: Props & { parsed: Pars
           onExit={() => setPracticing(false)}
           onOpenMoment={(_, m) => {
             setPracticing(false);
-            setAt(m.at);
+            go(m.at);
           }}
         />
       </div>
@@ -266,8 +330,11 @@ function Viewer({ game, moment, active, onBack, parsed }: Props & { parsed: Pars
               highlights={highlights}
               options={{
                 id: "replay",
-                position: last?.after ?? startFen,
-                allowDragging: false,
+                position,
+                canDragPiece: ({ piece }) => piece.pieceType.startsWith(turn),
+                onPieceDrop: ({ sourceSquare, targetSquare }) =>
+                  targetSquare !== null && play(sourceSquare, targetSquare),
+                onSquareClick: ({ piece, square }) => clickSquare(square, piece?.pieceType),
                 allowDrawingArrows: false,
                 animationDurationInMs: 150,
                 arrows,
@@ -287,14 +354,17 @@ function Viewer({ game, moment, active, onBack, parsed }: Props & { parsed: Pars
         </div>
       </div>
 
-      <div className="mx-auto flex w-full max-w-2xl lg:max-w-none flex-col gap-2 px-3 pb-3 sm:px-4 lg:col-start-2 lg:row-start-2 lg:flex-col-reverse lg:border-t lg:border-line lg:bg-panel lg:py-3">
+      <div
+        ref={controls}
+        className="max-lg:scroll-mb-[calc(3.25rem+env(safe-area-inset-bottom))] mx-auto flex w-full max-w-2xl lg:max-w-none flex-col gap-2 px-3 pb-3 sm:px-4 lg:col-start-2 lg:row-start-2 lg:flex-col-reverse lg:border-t lg:border-line lg:bg-panel lg:py-3"
+      >
         <div className="flex gap-2">
           {nav.map(({ label, icon, to }) => (
             <button
               key={label}
               aria-label={label}
-              onClick={() => setAt(to)}
-              disabled={to < 0 || to > plies.length || to === at}
+              onClick={() => go(to)}
+              disabled={to < 0 || to > line.length || to === shown}
               className="flex-1 rounded-lg bg-raised py-3 hover:bg-soft disabled:opacity-40"
             >
               <svg
@@ -312,7 +382,40 @@ function Viewer({ game, moment, active, onBack, parsed }: Props & { parsed: Pars
             </button>
           ))}
         </div>
+        {tries && (
+          <div className="flex items-center gap-3">
+            <p className="max-h-16 min-w-0 flex-1 overflow-y-auto text-sm">
+              <span className="text-muted">Your moves:</span>{" "}
+              {tries.plies.map((ply, i) => (
+                <span key={i}>
+                  {ply.color === "w" ? `${moveNumber(ply)}. ` : i === 0 && `${moveNumber(ply)}... `}
+                  <span className={i === tries.at - 1 ? "font-bold" : "text-muted"}>
+                    {ply.san}
+                  </span>{" "}
+                </span>
+              ))}
+            </p>
+            <button
+              onClick={() => go(at)}
+              className="shrink-0 rounded-lg bg-accent px-4 py-2 text-sm font-bold text-accent-ink"
+            >
+              Back to the game
+            </button>
+          </div>
+        )}
         <p aria-live="polite" className="min-h-10 text-sm">
+          {tries && !type && !failed && <span className="text-muted">Checking your move…</span>}
+          {tries && !type && failed && (
+            <>
+              Your move couldn&apos;t be checked.{" "}
+              <button onClick={retry} className="font-semibold underline">
+                Try again
+              </button>
+            </>
+          )}
+          {!tries && !type && last?.spent === undefined && (
+            <span className="text-muted">Move a piece to try your own idea.</span>
+          )}
           {last && !type && last.spent !== undefined && (
             <>
               <strong>{last.san}</strong> took {formatSpent(last.spent)}.
@@ -327,6 +430,12 @@ function Viewer({ game, moment, active, onBack, parsed }: Props & { parsed: Pars
                   <>
                     {" "}
                     Best was <strong>{uciToSan(last.before, better)}</strong>.
+                  </>
+                )}
+                {reply && (
+                  <>
+                    {" "}
+                    The best reply is <strong>{uciToSan(position, reply)}</strong>.
                   </>
                 )}
                 {last.spent !== undefined && (
@@ -371,7 +480,7 @@ function Viewer({ game, moment, active, onBack, parsed }: Props & { parsed: Pars
               <section className="tile col-span-full">
                 <h3 className="text-sm font-bold">{book.name ?? "Every move"}</h3>
                 <div className="mt-2">
-                  <MoveList plies={plies} moves={moves} at={at} onSelect={setAt} />
+                  <MoveList plies={plies} moves={moves} at={at} onSelect={go} />
                 </div>
               </section>
             ) : (

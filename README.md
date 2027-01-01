@@ -15,6 +15,7 @@ Then open http://localhost:3000.
 - `src/lib/chesscom.ts` loads games from the Chess.com public API, a month at a time
 - `src/lib/game.ts` reads PGN into positions
 - `src/lib/engine.ts` runs Stockfish in a Web Worker
+- `src/lib/use-engine.ts` checks single positions, such as the visitor's own moves in a game
 - `src/lib/analysis.ts` turns engine scores into accuracy, inaccuracies, mistakes and blunders
 - `src/lib/classify.ts` labels each move: brilliant, great, best, book, miss, blunder and so on
 - `src/lib/explain.ts` says in a sentence why a weak move is weak
