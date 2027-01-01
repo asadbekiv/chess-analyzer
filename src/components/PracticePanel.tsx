@@ -12,19 +12,12 @@ import {
   type Attempt,
   type Puzzle,
 } from "@/lib/practice";
-import type { ErrorKind, Moment } from "@/lib/report";
+import type { Moment } from "@/lib/report";
 import type { GameSummary } from "@/lib/chesscom";
 import { BOARD_COLORS } from "@/lib/board";
 import { playMoveSound } from "@/lib/sound";
 import { MOVE_STYLE, MoveBadge } from "./MoveBadge";
 import { SoundToggle } from "./SoundToggle";
-
-const CONSEQUENCE: Record<ErrorKind, string> = {
-  material: ", which lost material",
-  mate: ", which allowed a forced checkmate",
-  winning: ", which gave up a winning position",
-  other: "",
-};
 
 interface Props {
   puzzles: Puzzle[];
@@ -111,8 +104,8 @@ export function PracticePanel({ puzzles, onExit, onOpenMoment }: Props) {
         <div className="card px-6 py-16 text-center">
           <h2 className="text-lg font-semibold">All solved</h2>
           <p className="mt-1 text-sm text-muted">
-            You found a good move in every one of these positions. Run a report on more games for new
-            ones, or go through these again.
+            You found a good move in every one of these positions. Run a report on more games for
+            new ones, or go through these again.
           </p>
           <button
             onClick={restart}
@@ -195,7 +188,8 @@ function PuzzleView({ puzzle, check, onSolved, onNext, onOpenMoment }: PuzzlePro
 
   const styles: Record<string, React.CSSProperties> = {};
   if (previous && !done) {
-    for (const s of [previous.from, previous.to]) styles[s] = { backgroundColor: "rgba(235, 190, 60, 0.5)" };
+    for (const s of [previous.from, previous.to])
+      styles[s] = { backgroundColor: "rgba(235, 190, 60, 0.5)" };
   }
   if (hinted && !done) styles[from] = { backgroundColor: `${MOVE_STYLE.best.color}cc` };
   if (picked) styles[picked] = { backgroundColor: "rgba(235, 190, 60, 0.8)" };
@@ -233,8 +227,8 @@ function PuzzleView({ puzzle, check, onSolved, onNext, onOpenMoment }: PuzzlePro
         <div>
           <h2 className="text-lg font-semibold">{side} to move</h2>
           <p className="text-sm text-muted">
-            Move {moveNumber(ply)} of your game against {opponent}. You went wrong here. Find a better
-            move.
+            Move {moveNumber(ply)} of your game against {opponent}. You went wrong here. Find a
+            better move.
           </p>
         </div>
 
@@ -247,8 +241,7 @@ function PuzzleView({ puzzle, check, onSolved, onNext, onOpenMoment }: PuzzlePro
           )}
           {status === "repeated" && (
             <p>
-              <strong>{attempt?.san}</strong> is what you played in the game
-              {CONSEQUENCE[moment.kind]}. Try another move.
+              <strong>{attempt?.san}</strong> is what you played in the game. Try another move.
             </p>
           )}
           {status === "failed" && (
@@ -278,8 +271,7 @@ function PuzzleView({ puzzle, check, onSolved, onNext, onOpenMoment }: PuzzlePro
                 </span>
               </p>
               <p className="text-muted">
-                In the game you played <strong>{moment.san}</strong>
-                {CONSEQUENCE[moment.kind]}.
+                In the game you played <strong>{moment.san}</strong>. {moment.why}
                 {!(status === "solved" && clean && !hinted) && " This one will come back later."}
               </p>
             </div>

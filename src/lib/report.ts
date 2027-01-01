@@ -1,12 +1,16 @@
-import { Chess, type PieceSymbol, type Square } from "chess.js";
+import { Chess, type Square } from "chess.js";
 import { reviewMove, winPercent, type Judgement } from "./analysis";
 import type { Color, GameSummary } from "./chesscom";
 import { runOnEngines, type Engine, type Evaluation } from "./engine";
+import { explainMove } from "./explain";
+import { PIECE_VALUE } from "./material";
 import { parsePgn, uciToSan, type Ply } from "./game";
 
 /** Shallower than a single-game review, since a report covers many games. */
 const DEPTH = 14;
-const CACHE_PREFIX = `chess-analyzer:v1:d${DEPTH}:`;
+const CACHE_PREFIX = `chess-analyzer:v2:d${DEPTH}:`;
+/** Results saved before moves came with explanations. */
+const OLD_CACHE_PREFIX = "chess-analyzer:v1:d";
 
 export const PHASES = ["opening", "middlegame", "endgame"] as const;
 export type Phase = (typeof PHASES)[number];
@@ -27,6 +31,8 @@ export interface Moment {
   judgement: Judgement;
   loss: number;
   kind: ErrorKind;
+  /** A sentence on what was wrong with it, addressed to the player. */
+  why: string;
   bestUci?: string;
   bestSan?: string;
 }
@@ -47,8 +53,6 @@ export interface AnalyzedGame {
   findings: Findings;
 }
 
-const VALUE: Record<PieceSymbol, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
-
 function phaseOf(ply: Ply): Phase {
   const [board, , , , , move] = ply.before.split(" ");
   const pieces = board.match(/[nbrq]/gi)?.length ?? 0;
@@ -63,7 +67,7 @@ function kindOf(ply: Ply, before: Evaluation, after: Evaluation): ErrorKind {
   if (bestMove) {
     const lost = new Chess(ply.after).get(bestMove.slice(2, 4) as Square);
     const gained = new Chess(ply.before).get(ply.to as Square);
-    if (lost && VALUE[lost.type] > (gained ? VALUE[gained.type] : 0)) return "material";
+    if (lost && PIECE_VALUE[lost.type] > (gained ? PIECE_VALUE[gained.type] : 0)) return "material";
   }
   const chances = winPercent(before.score);
   return (ply.color === "w" ? chances : 100 - chances) >= 70 ? "winning" : "other";
@@ -112,6 +116,7 @@ async function analyzeGame(engine: Engine, game: GameSummary): Promise<Findings>
           judgement: review.judgement!,
           loss: review.loss,
           kind: kindOf(ply, before, after),
+          why: explainMove(ply, plies[i - 1], before, after, "your"),
           bestUci: before.bestMove,
           bestSan: before.bestMove && uciToSan(ply.before, before.bestMove),
         });
@@ -140,6 +145,16 @@ function writeCache(game: GameSummary, findings: Findings) {
   }
 }
 
+function clearOldCache() {
+  try {
+    for (const key of Object.keys(localStorage)) {
+      if (key.startsWith(OLD_CACHE_PREFIX)) localStorage.removeItem(key);
+    }
+  } catch {
+    // Storage is blocked, so there's nothing to clear.
+  }
+}
+
 /** Games too short to have been played out, such as instant aborts, say nothing. */
 function isPlayed(game: GameSummary): boolean {
   try {
@@ -158,6 +173,7 @@ export async function analyzeGames(
   signal: AbortSignal,
   onResult: (result: AnalyzedGame | null) => void,
 ): Promise<void> {
+  clearOldCache();
   const queue: GameSummary[] = [];
   for (const game of games) {
     const cached = readCache(game);
@@ -257,7 +273,12 @@ export function buildReport(analyzed: AnalyzedGame[]): Report {
 
     if (findings.opening) {
       const key = `${color}:${findings.opening}`;
-      const row = openings.get(key) ?? { ...noResults(), name: findings.opening, color, accuracy: 0 };
+      const row = openings.get(key) ?? {
+        ...noResults(),
+        name: findings.opening,
+        color,
+        accuracy: 0,
+      };
       openings.set(key, row);
       row.accuracy = (row.accuracy * row.games + findings.accuracy) / (row.games + 1);
       countResult(row, game);
@@ -352,7 +373,8 @@ export function buildAdvice(r: Report): Advice[] {
     advice.push({
       title: "You're losing on the clock",
       evidence: `${r.lostOnTime} of your ${r.losses} losses were on time.`,
-      action: "Try a slower time control, or one with an increment, while you work on deciding faster.",
+      action:
+        "Try a slower time control, or one with an increment, while you work on deciding faster.",
     });
   }
 

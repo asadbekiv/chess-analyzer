@@ -17,6 +17,7 @@ Then open http://localhost:3000.
 - `src/lib/engine.ts` runs Stockfish in a Web Worker
 - `src/lib/analysis.ts` turns engine scores into accuracy, inaccuracies, mistakes and blunders
 - `src/lib/classify.ts` labels each move: brilliant, great, best, book, miss, blunder and so on
+- `src/lib/explain.ts` says in a sentence why a weak move is weak
 - `src/lib/report.ts` checks many games at once and turns them into statistics and advice
 - `src/lib/practice.ts` turns the mistakes a report finds into puzzles
 - `src/lib/sound.ts` plays the move sounds

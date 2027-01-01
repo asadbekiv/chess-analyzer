@@ -11,6 +11,8 @@ export interface Evaluation {
   score: Score;
   /** Best move in UCI form, e.g. "e2e4". Absent once the game is over. */
   bestMove?: string;
+  /** Best play from here in UCI form, starting with `bestMove`. */
+  line: string[];
   /** Score of the second-best move, when two lines were asked for and exist. */
   secondScore?: Score;
 }
@@ -43,15 +45,16 @@ export class Engine {
   async evaluate(fen: string, depth: number, lines: 1 | 2 = 1): Promise<Evaluation> {
     const chess = new Chess(fen);
     if (chess.isCheckmate()) {
-      return { score: { type: "over", winner: chess.turn() === "w" ? "b" : "w" } };
+      return { score: { type: "over", winner: chess.turn() === "w" ? "b" : "w" }, line: [] };
     }
     if (chess.isStalemate() || chess.isInsufficientMaterial()) {
-      return { score: { type: "over", winner: null } };
+      return { score: { type: "over", winner: null }, line: [] };
     }
 
     // UCI scores are relative to the side to move.
     const sign = chess.turn() === "w" ? 1 : -1;
     let score: Score = { type: "cp", value: 0 };
+    let moves: string[] = [];
     let secondScore: Score | undefined;
     let bestMove: string | undefined;
 
@@ -65,13 +68,26 @@ export class Engine {
       if (s && !/\b(lower|upper)bound\b/.test(line)) {
         const found: Score = { type: s[1] as "cp" | "mate", value: sign * Number(s[2]) };
         if (/\bmultipv 2\b/.test(line)) secondScore = found;
-        else score = found;
+        else {
+          score = found;
+          moves =
+            line
+              .match(/ pv (.+)$/)?.[1]
+              .trim()
+              .split(/\s+/) ?? [];
+        }
       }
       const best = line.match(/^bestmove (\S+)/);
       if (best) bestMove = best[1];
       return best !== null;
     });
-    return { score, bestMove, secondScore };
+    // The line can lag behind the final choice if the last search was cut short.
+    return {
+      score,
+      bestMove,
+      line: moves[0] === bestMove ? moves : bestMove ? [bestMove] : [],
+      secondScore,
+    };
   }
 
   /** Stops the worker; any evaluation in progress rejects. */

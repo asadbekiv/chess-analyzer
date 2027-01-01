@@ -1,7 +1,8 @@
-import { Chess, type PieceSymbol, type Square } from "chess.js";
+import { Chess, type Square } from "chess.js";
 import { reviewMove, winPercent } from "./analysis";
 import type { Evaluation } from "./engine";
 import type { Ply } from "./game";
+import { exchangeGain, PIECE_VALUE } from "./material";
 
 /** Best to worst, with book moves where the engine's opinion stops mattering. */
 export const MOVE_CLASSES = [
@@ -23,28 +24,13 @@ export interface ClassifiedMove {
   accuracy: number;
 }
 
-const VALUE: Record<PieceSymbol, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
-
-/** Material the side to move wins by trading on a square, if it trades well. */
-function exchangeGain(fen: string, square: Square): number {
-  const chess = new Chess(fen);
-  const target = chess.get(square);
-  if (!target) return 0;
-  const capture = chess
-    .moves({ verbose: true })
-    .filter((m) => m.to === square)
-    .sort((a, b) => VALUE[a.piece] - VALUE[b.piece])[0];
-  if (!capture) return 0;
-  return Math.max(0, VALUE[target.type] - exchangeGain(capture.after, square));
-}
-
 /** Whether the move puts a piece where it can be won for clearly less than it's worth. */
 function isSacrifice(ply: Ply): boolean {
   const square = ply.to as Square;
   const piece = new Chess(ply.after).get(square);
   if (!piece || piece.type === "p" || piece.type === "k") return false;
   const taken = new Chess(ply.before).get(square);
-  return exchangeGain(ply.after, square) - (taken ? VALUE[taken.type] : 0) >= 2;
+  return exchangeGain(ply.after, square) - (taken ? PIECE_VALUE[taken.type] : 0) >= 2;
 }
 
 /**

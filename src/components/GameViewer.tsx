@@ -5,6 +5,7 @@ import { Chessboard } from "react-chessboard";
 import type { Color, GameSummary } from "@/lib/chesscom";
 import { findBookLine, type BookLine } from "@/lib/book";
 import { classifyMove, MOVE_CLASSES, type ClassifiedMove, type MoveClass } from "@/lib/classify";
+import { explainMove } from "@/lib/explain";
 import { runOnEngines, type Evaluation } from "@/lib/engine";
 import { parsePgn, uciToSan, type ParsedGame } from "@/lib/game";
 import { formatScore, winPercent } from "@/lib/analysis";
@@ -17,6 +18,8 @@ import { SoundToggle } from "./SoundToggle";
 
 /** Strong enough to catch club-level mistakes, quick enough for a whole game. */
 const DEPTH = 14;
+/** Moves worth explaining. */
+const WEAK = new Set<MoveClass>(["inaccuracy", "miss", "mistake", "blunder"]);
 
 interface Props {
   game: GameSummary;
@@ -116,6 +119,20 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
   const best = fromReport ? fromReport.bestUci : evals[at - 1]?.bestMove;
   const better = type && type !== "book" && best !== last?.uci ? best : undefined;
 
+  const why = useMemo(() => {
+    const before = evals[at - 1];
+    const after = evals[at];
+    if (fromReport) return fromReport.why;
+    if (!last || !type || !WEAK.has(type) || !before || !after) return undefined;
+    const color = last.color === "w" ? "white" : "black";
+    const whose = !game.playerColor
+      ? `${last.color === "w" ? "White" : "Black"}'s`
+      : game.playerColor === color
+        ? "your"
+        : "their";
+    return explainMove(last, plies[at - 2], before, after, whose);
+  }, [at, evals, fromReport, game.playerColor, last, plies, type]);
+
   const highlight = type ? `${MOVE_STYLE[type].color}99` : "rgba(235, 190, 60, 0.5)";
   const squareStyles = last
     ? Object.fromEntries([last.from, last.to].map((s) => [s, { backgroundColor: highlight }]))
@@ -209,7 +226,7 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
             <span className="flex items-center gap-2">
               <MoveBadge type={type} className="size-6 text-xs" />
               <span>
-                <strong>{last.san}</strong> is {MOVE_STYLE[type].label}.
+                <strong>{last.san}</strong> is {MOVE_STYLE[type].label}.{why && ` ${why}`}
                 {better && (
                   <>
                     {" "}
