@@ -4,14 +4,14 @@
  * A single game's accuracy says little by itself: beginners have clean games
  * and masters have messy ones. So the estimate starts from the player's own
  * rating and moves by how the game compares with normal play at that level,
- * measured on rated Chess.com games with this site's engine settings.
+ * measured on 268 rated Chess.com games with this site's engine settings.
  */
 
 /** Average accuracy by rating: BASE at a rating of zero, plus SLOPE per point. */
 const BASE = 81.7;
-const SLOPE = 0.0041;
+const SLOPE = 0.004;
 /** How much accuracy varies from game to game at the same level. */
-const SPREAD = 5;
+const SPREAD = 5.5;
 /** Rating points for a game one SPREAD better or worse than normal. */
 const SWING = 300;
 /** Stands in for the rating when it isn't known: the middle of Chess.com's range. */

@@ -386,17 +386,6 @@ function Summary({ game, colors, moves, onShow }: SummaryProps) {
             </td>
           ))}
         </tr>
-        <tr>
-          <th scope="row" className="px-3 pb-2 text-left font-normal">
-            Game rating
-            <span className="block text-xs text-muted">estimate</span>
-          </th>
-          {sides.map((s) => (
-            <td key={s.color} className="px-3 pb-2 text-right align-top font-semibold">
-              {s.rating ?? "–"}
-            </td>
-          ))}
-        </tr>
         {MOVE_CLASSES.map((type) => (
           <tr key={type}>
             <th scope="row" className="px-3 py-1 text-left font-normal">
@@ -425,6 +414,17 @@ function Summary({ game, colors, moves, onShow }: SummaryProps) {
             })}
           </tr>
         ))}
+        <tr className="*:border-t *:border-line">
+          <th scope="row" className="px-3 pt-3 pb-2 text-left font-semibold">
+            Game rating
+            <span className="block text-xs font-normal text-muted">estimate</span>
+          </th>
+          {sides.map((s) => (
+            <td key={s.color} className="px-3 pt-3 pb-2 text-right align-top text-xl font-semibold">
+              {s.rating ?? "–"}
+            </td>
+          ))}
+        </tr>
       </tbody>
     </table>
   );
