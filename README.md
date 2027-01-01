@@ -16,6 +16,7 @@ Then open http://localhost:3000.
 - `src/lib/game.ts` reads PGN into positions
 - `src/lib/engine.ts` runs Stockfish in a Web Worker
 - `src/lib/analysis.ts` turns engine scores into accuracy, inaccuracies, mistakes and blunders
+- `src/lib/report.ts` checks many games at once and turns them into statistics and advice
 - `scripts/copy-engine.mjs` copies the engine into `public/engine` before `dev` and `build`
 
 ## Deployment

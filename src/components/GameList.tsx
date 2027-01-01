@@ -21,7 +21,7 @@ export function GameList({ games, username, selectedId, onSelect, onLoadOlder, l
   }
   return (
     <section aria-label={`Games by ${username}`} className="rounded-lg border border-line bg-panel">
-      <ul className="max-h-[32rem] divide-y divide-line overflow-y-auto">
+      <ul className="max-h-72 lg:max-h-[32rem] divide-y divide-line overflow-y-auto">
         {games.map((game) => {
           const opponent = game.playerColor === "white" ? game.black : game.white;
           const outcome = game.outcome && OUTCOME[game.outcome];

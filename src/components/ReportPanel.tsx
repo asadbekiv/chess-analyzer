@@ -1,0 +1,340 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { GameSummary } from "@/lib/chesscom";
+import {
+  analyzeGames,
+  buildAdvice,
+  buildReport,
+  ERROR_KINDS,
+  errorRate,
+  PHASES,
+  scorePercent,
+  type AnalyzedGame,
+  type ErrorKind,
+  type Moment,
+  type Report,
+} from "@/lib/report";
+
+const KIND_LABEL: Record<ErrorKind, string> = {
+  material: "Lost material to the reply",
+  mate: "Allowed a forced checkmate",
+  winning: "Gave up a winning position",
+  other: "Other",
+};
+const PHASE_LABEL = { opening: "Opening (moves 1–10)", middlegame: "Middlegame", endgame: "Endgame" };
+/** Below this, patterns are mostly luck. */
+const ENOUGH_GAMES = 10;
+
+interface Props {
+  games: GameSummary[];
+  onOpenMoment: (game: GameSummary, moment: Moment) => void;
+}
+
+export function ReportPanel({ games, onOpenMoment }: Props) {
+  const [timeClass, setTimeClass] = useState("all");
+  const [limit, setLimit] = useState(20);
+  const [total, setTotal] = useState(0);
+  const [finished, setFinished] = useState(0);
+  const [analyzed, setAnalyzed] = useState<AnalyzedGame[]>([]);
+  const [running, setRunning] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const job = useRef<AbortController | null>(null);
+
+  useEffect(() => () => job.current?.abort(), []);
+
+  const timeClasses = [...new Set(games.map((g) => g.timeClass))].filter((t) => t !== undefined);
+  const matching = timeClass === "all" ? games : games.filter((g) => g.timeClass === timeClass);
+  const chosen = matching.slice(0, limit);
+
+  async function start() {
+    const controller = new AbortController();
+    job.current = controller;
+    setTotal(chosen.length);
+    setFinished(0);
+    setAnalyzed([]);
+    setError(null);
+    setRunning(true);
+    try {
+      await analyzeGames(chosen, controller.signal, (result) => {
+        if (controller.signal.aborted) return;
+        setFinished((n) => n + 1);
+        if (result) setAnalyzed((prev) => [...prev, result]);
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Analysis failed.");
+    } finally {
+      setRunning(false);
+    }
+  }
+
+  const report = useMemo(() => (analyzed.length ? buildReport(analyzed) : null), [analyzed]);
+
+  return (
+    <div className="space-y-6">
+      <section className="rounded-lg border border-line bg-panel p-4">
+        <h2 className="text-lg font-semibold">Your report</h2>
+        <p className="mt-1 text-sm text-muted">
+          Checks your recent games with Stockfish and shows what costs you the most points. Keep this tab
+          open while it runs. Games already checked are remembered on this device.
+        </p>
+        <div className="mt-4 flex flex-wrap items-end gap-3">
+          <label className="text-sm">
+            <span className="mb-1 block text-muted">Time control</span>
+            <select
+              value={timeClass}
+              onChange={(e) => setTimeClass(e.target.value)}
+              disabled={running}
+              className="rounded-md border border-line bg-bg px-3 py-2"
+            >
+              <option value="all">All</option>
+              {timeClasses.map((t) => (
+                <option key={t} value={t}>
+                  {t[0].toUpperCase() + t.slice(1)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="text-sm">
+            <span className="mb-1 block text-muted">Games</span>
+            <select
+              value={limit}
+              onChange={(e) => setLimit(Number(e.target.value))}
+              disabled={running}
+              className="rounded-md border border-line bg-bg px-3 py-2"
+            >
+              {[20, 50, 100].map((n) => (
+                <option key={n} value={n}>
+                  Latest {n}
+                </option>
+              ))}
+            </select>
+          </label>
+          {running ? (
+            <button
+              onClick={() => job.current?.abort()}
+              className="rounded-md border border-line px-4 py-2 font-medium"
+            >
+              Stop
+            </button>
+          ) : (
+            <button
+              onClick={start}
+              disabled={chosen.length === 0}
+              className="rounded-md bg-accent px-4 py-2 font-medium text-accent-ink disabled:opacity-50"
+            >
+              Analyze {chosen.length} {chosen.length === 1 ? "game" : "games"}
+            </button>
+          )}
+        </div>
+        {chosen.length < limit && (
+          <p className="mt-3 text-sm text-muted">
+            Only {chosen.length} loaded so far. Use “Load older games” in the list to include more.
+          </p>
+        )}
+        {running && (
+          <div className="mt-4 space-y-1">
+            <p className="text-sm text-muted">
+              {finished} of {total} games checked
+            </p>
+            <progress
+              aria-label="Report progress"
+              className="h-2 w-full accent-accent"
+              value={finished}
+              max={total}
+            />
+          </div>
+        )}
+        {error && (
+          <p role="alert" className="mt-3 text-sm text-blunder">
+            {error}
+          </p>
+        )}
+      </section>
+      {report && <ReportView report={report} running={running} onOpenMoment={onOpenMoment} />}
+    </div>
+  );
+}
+
+function ReportView({
+  report: r,
+  running,
+  onOpenMoment,
+}: {
+  report: Report;
+  running: boolean;
+  onOpenMoment: Props["onOpenMoment"];
+}) {
+  const advice = buildAdvice(r);
+  const maxPhase = Math.max(...PHASES.map((p) => errorRate(r.phases[p])));
+  const kinds = ERROR_KINDS.filter((k) => r.kinds[k] > 0).sort((a, b) => r.kinds[b] - r.kinds[a]);
+
+  return (
+    <>
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
+        <Stat label={`Score in ${r.games} ${r.games === 1 ? "game" : "games"}`} value={`${Math.round(scorePercent(r))}%`}>
+          {r.wins} won, {r.draws} drawn, {r.losses} lost
+        </Stat>
+        <Stat label="Accuracy" value={`${Math.round(r.accuracy)}%`}>
+          average per game
+        </Stat>
+        <Stat label="Mistakes and blunders" value={(r.overall.errors / r.games).toFixed(1)}>
+          per game
+        </Stat>
+        <Stat label="Score by color" value={`${colorScore(r, "white")} / ${colorScore(r, "black")}`}>
+          as White / as Black
+        </Stat>
+      </dl>
+
+      <section>
+        <h3 className="mb-3 font-semibold">What to work on</h3>
+        {r.games < ENOUGH_GAMES && !running && (
+          <p className="mb-3 text-sm text-muted">
+            This is based on only {r.games} {r.games === 1 ? "game" : "games"}, so treat it as a first
+            impression.
+          </p>
+        )}
+        {advice.length > 0 ? (
+          <ol className="space-y-3">
+            {advice.map((a) => (
+              <li key={a.title} className="rounded-lg border border-line bg-panel p-4">
+                <h4 className="font-medium">{a.title}</h4>
+                <p className="mt-1 text-sm text-muted">{a.evidence}</p>
+                <p className="mt-2 text-sm">{a.action}</p>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="text-sm text-muted">
+            {running
+              ? "Looking for patterns…"
+              : "No single weakness stands out in these games. Add more games, or go through your costliest moments below."}
+          </p>
+        )}
+      </section>
+
+      <div className="grid gap-6 md:grid-cols-2">
+        <section>
+          <h3 className="font-semibold">Where you go wrong</h3>
+          <p className="mb-3 text-sm text-muted">Mistakes and blunders per 100 moves</p>
+          <ul className="space-y-3">
+            {PHASES.map((p) => (
+              <Bar
+                key={p}
+                label={PHASE_LABEL[p]}
+                value={r.phases[p].moves ? errorRate(r.phases[p]).toFixed(1) : "–"}
+                detail={`${r.phases[p].errors} in ${r.phases[p].moves} moves`}
+                share={maxPhase ? errorRate(r.phases[p]) / maxPhase : 0}
+              />
+            ))}
+          </ul>
+        </section>
+        <section>
+          <h3 className="font-semibold">How you go wrong</h3>
+          <p className="mb-3 text-sm text-muted">Number of mistakes and blunders</p>
+          {kinds.length ? (
+            <ul className="space-y-3">
+              {kinds.map((k) => (
+                <Bar
+                  key={k}
+                  label={KIND_LABEL[k]}
+                  value={String(r.kinds[k])}
+                  detail={`${Math.round((100 * r.kinds[k]) / r.overall.errors)}% of them`}
+                  share={r.kinds[k] / r.kinds[kinds[0]]}
+                />
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted">None in these games.</p>
+          )}
+        </section>
+      </div>
+
+      {r.openings.length > 0 && (
+        <section>
+          <h3 className="mb-3 font-semibold">Openings</h3>
+          <div className="overflow-x-auto rounded-lg border border-line bg-panel">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-line text-left text-muted">
+                  <th scope="col" className="px-3 py-2 font-normal">Opening</th>
+                  <th scope="col" className="px-3 py-2 font-normal">As</th>
+                  <th scope="col" className="px-3 py-2 text-right font-normal">Games</th>
+                  <th scope="col" className="px-3 py-2 text-right font-normal">Score</th>
+                  <th scope="col" className="px-3 py-2 text-right font-normal">Accuracy</th>
+                </tr>
+              </thead>
+              <tbody className="tabular-nums">
+                {r.openings.slice(0, 10).map((o) => (
+                  <tr key={`${o.color}:${o.name}`}>
+                    <th scope="row" className="px-3 py-1.5 text-left font-medium">{o.name}</th>
+                    <td className="px-3 py-1.5">{o.color === "white" ? "White" : "Black"}</td>
+                    <td className="px-3 py-1.5 text-right">{o.games}</td>
+                    <td className="px-3 py-1.5 text-right">{Math.round(scorePercent(o))}%</td>
+                    <td className="px-3 py-1.5 text-right">{Math.round(o.accuracy)}%</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
+      {r.worst.length > 0 && (
+        <section>
+          <h3 className="mb-3 font-semibold">Your costliest moments</h3>
+          <ul className="divide-y divide-line rounded-lg border border-line bg-panel">
+            {r.worst.map(({ game, moment }) => (
+              <li key={game.id}>
+                <button
+                  onClick={() => onOpenMoment(game, moment)}
+                  className="flex w-full flex-wrap justify-between gap-x-4 px-3 py-2 text-left text-sm -outline-offset-2 hover:bg-bg"
+                >
+                  <span>
+                    Move {Math.ceil(moment.at / 2)}: <strong>{moment.san}</strong>
+                    {moment.bestSan && <> instead of <strong>{moment.bestSan}</strong></>}
+                  </span>
+                  <span className="text-muted">
+                    vs {game.playerColor === "white" ? game.black.name : game.white.name}, winning chances −
+                    {Math.round(moment.loss)} points
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
+  );
+}
+
+function colorScore(r: Report, color: "white" | "black"): string {
+  return r.byColor[color].games ? `${Math.round(scorePercent(r.byColor[color]))}%` : "–";
+}
+
+function Stat({ label, value, children }: { label: string; value: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <dt className="text-sm text-muted">{label}</dt>
+      <dd className="text-2xl font-semibold">{value}</dd>
+      <dd className="text-xs text-muted">{children}</dd>
+    </div>
+  );
+}
+
+function Bar({ label, value, detail, share }: { label: string; value: string; detail: string; share: number }) {
+  return (
+    <li className="text-sm">
+      <div className="flex justify-between gap-3">
+        <span>{label}</span>
+        <span>
+          <span className="text-muted">{detail}</span>{" "}
+          <strong className="ml-2 tabular-nums">{value}</strong>
+        </span>
+      </div>
+      <div aria-hidden className="mt-1 h-2">
+        <div className="h-full rounded-r bg-accent" style={{ width: `${share * 100}%` }} />
+      </div>
+    </li>
+  );
+}

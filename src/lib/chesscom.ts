@@ -15,6 +15,8 @@ interface ApiGame {
   pgn?: string;
   end_time: number;
   time_class: string;
+  /** "180+2" or "600" in seconds; "1/86400" for daily games. */
+  time_control: string;
   rules: string;
   white: ApiPlayer;
   black: ApiPlayer;
@@ -28,7 +30,11 @@ export interface GameSummary {
   /** Which side the searched player had; absent for pasted games. */
   playerColor?: Color;
   outcome?: Outcome;
+  /** Chess.com's code for how the searched player's game ended, e.g. "timeout". */
+  result?: string;
   timeClass?: string;
+  /** Starting clock in seconds; absent for daily games. */
+  baseTime?: number;
   endedAt?: Date;
   url?: string;
 }
@@ -87,7 +93,9 @@ function toSummary(g: ApiGame, username: string): GameSummary {
     black: { name: g.black.username, rating: g.black.rating },
     playerColor,
     outcome: result === "win" ? "win" : DRAWS.has(result) ? "draw" : "loss",
+    result,
     timeClass: g.time_class,
+    baseTime: /^\d+(\+\d+)?$/.test(g.time_control) ? parseInt(g.time_control, 10) : undefined,
     endedAt: new Date(g.end_time * 1000),
     url: g.url,
   };

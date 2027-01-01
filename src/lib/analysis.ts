@@ -5,6 +5,8 @@ export type Judgement = "inaccuracy" | "mistake" | "blunder";
 
 export interface MoveReview {
   judgement?: Judgement;
+  /** Winning chances given away, in percentage points. */
+  loss: number;
   /** 0–100: how much of the winning chances the move kept. */
   accuracy: number;
 }
@@ -36,7 +38,7 @@ export function reviewMove(ply: Ply, before: Evaluation, after: Evaluation): Mov
   const accuracy = Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * loss) - 3.1669));
   const judgement =
     loss >= 15 ? "blunder" : loss >= 10 ? "mistake" : loss >= 5 ? "inaccuracy" : undefined;
-  return { judgement, accuracy };
+  return { judgement, loss, accuracy };
 }
 
 export function formatScore(score: Score): string {

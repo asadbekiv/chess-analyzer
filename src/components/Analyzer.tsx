@@ -6,6 +6,14 @@ import { assetUrl } from "@/lib/assets";
 import { gameFromPgn } from "@/lib/game";
 import { GameList } from "./GameList";
 import { GameViewer } from "./GameViewer";
+import { ReportPanel } from "./ReportPanel";
+import type { Moment } from "@/lib/report";
+
+interface Selection {
+  game: GameSummary;
+  /** Set when opened from the report, to start at that mistake. */
+  moment?: Moment;
+}
 
 interface Results {
   username: string;
@@ -17,7 +25,7 @@ interface Results {
 export function Analyzer() {
   const [username, setUsername] = useState("");
   const [results, setResults] = useState<Results | null>(null);
-  const [selected, setSelected] = useState<GameSummary | null>(null);
+  const [selected, setSelected] = useState<Selection | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pgn, setPgn] = useState("");
@@ -60,7 +68,7 @@ export function Analyzer() {
   function openPgn(e: React.FormEvent) {
     e.preventDefault();
     try {
-      setSelected(gameFromPgn(pgn));
+      setSelected({ game: gameFromPgn(pgn) });
       setPgnError(null);
     } catch {
       setPgnError("That PGN couldn't be read. Paste the full text of one game.");
@@ -111,8 +119,8 @@ export function Analyzer() {
             <GameList
               games={results.games}
               username={results.username}
-              selectedId={selected?.id}
-              onSelect={setSelected}
+              selectedId={selected?.game.id}
+              onSelect={(game) => setSelected({ game })}
               onLoadOlder={
                 results.older.length > 0 ? () => void load(results.username, results) : undefined
               }
@@ -147,13 +155,35 @@ export function Analyzer() {
         </aside>
 
         <main>
-          {selected ? (
-            <GameViewer key={selected.id} game={selected} />
-          ) : (
+          {selected && (
+            <>
+              {results && (
+                <button
+                  onClick={() => setSelected(null)}
+                  className="mb-4 rounded-md border border-line bg-panel px-3 py-1.5 text-sm font-medium"
+                >
+                  ← Your report
+                </button>
+              )}
+              <GameViewer
+                key={`${selected.game.id}:${selected.moment?.at ?? ""}`}
+                game={selected.game}
+                moment={selected.moment}
+              />
+            </>
+          )}
+          {/* Stays mounted while a game is open, so a running report carries on. */}
+          {results && results.games.length > 0 && (
+            <div hidden={selected !== null}>
+              <ReportPanel
+                games={results.games}
+                onOpenMoment={(game, moment) => setSelected({ game, moment })}
+              />
+            </div>
+          )}
+          {!selected && !results && (
             <div className="rounded-lg border border-dashed border-line px-6 py-20 text-center text-muted">
-              {results
-                ? "Pick a game to replay it."
-                : "Enter your Chess.com username, or paste a PGN from Lichess or anywhere else."}
+              Enter your Chess.com username, or paste a PGN from Lichess or anywhere else.
             </div>
           )}
         </main>

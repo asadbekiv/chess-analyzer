@@ -31,6 +31,12 @@ export class Engine {
     await this.run("isready", (line) => line === "readyok");
   }
 
+  /** Clears what the engine remembers, so games don't influence each other. */
+  async newGame() {
+    this.worker.postMessage("ucinewgame");
+    await this.run("isready", (line) => line === "readyok");
+  }
+
   async evaluate(fen: string, depth: number): Promise<Evaluation> {
     const chess = new Chess(fen);
     if (chess.isCheckmate()) {

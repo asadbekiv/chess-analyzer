@@ -8,20 +8,48 @@ export interface Ply {
   color: "w" | "b";
   before: string;
   after: string;
+  /** Seconds left on the mover's clock after the move, when the PGN records it. */
+  clock?: number;
 }
 
 export interface ParsedGame {
   startFen: string;
   plies: Ply[];
+  /** Opening family, e.g. "Sicilian Defense", from Chess.com's PGN headers. */
+  opening?: string;
 }
 
 export function parsePgn(pgn: string): ParsedGame {
   const chess = new Chess();
   chess.loadPgn(pgn);
-  const plies = chess
-    .history({ verbose: true })
-    .map(({ san, from, to, color, before, after }) => ({ san, from, to, color, before, after }));
-  return { startFen: plies[0]?.before ?? chess.fen(), plies };
+  const clocks = new Map(chess.getComments().map((c) => [c.fen, parseClock(c.comment)]));
+  const plies = chess.history({ verbose: true }).map(({ san, from, to, color, before, after }) => ({
+    san,
+    from,
+    to,
+    color,
+    before,
+    after,
+    clock: clocks.get(after),
+  }));
+  return {
+    startFen: plies[0]?.before ?? chess.fen(),
+    plies,
+    opening: openingFamily(chess.getHeaders().ECOUrl),
+  };
+}
+
+function parseClock(comment: string): number | undefined {
+  const m = comment.match(/\[%clk (\d+):(\d+):(\d+(?:\.\d+)?)\]/);
+  return m ? Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) : undefined;
+}
+
+/** ".../openings/Sicilian-Defense-Open-Najdorf-Variation-6.Be2" -> "Sicilian Defense" */
+export function openingFamily(ecoUrl: string | undefined): string | undefined {
+  const slug = ecoUrl?.split("/openings/")[1];
+  if (!slug || slug === "Undefined") return undefined;
+  const name = slug.replace(/-?\d+\..*$/, "").replaceAll("-", " ").trim();
+  return name.match(/^.*?\b(Defense|Game|Opening|Gambit|Attack|System)\b/)?.[0] ?? (name || undefined);
 }
 
 /** Builds a game from pasted PGN. Throws if it can't be read or has no moves. */

@@ -6,6 +6,7 @@ import type { Color, GameSummary } from "@/lib/chesscom";
 import { Engine, type Evaluation } from "@/lib/engine";
 import { parsePgn, uciToSan, type ParsedGame } from "@/lib/game";
 import { formatScore, reviewMove, winPercent, type Judgement, type MoveReview } from "@/lib/analysis";
+import type { Moment } from "@/lib/report";
 import { MoveList } from "./MoveList";
 
 /** Strong enough to catch club-level mistakes, quick enough for a whole game. */
@@ -13,7 +14,13 @@ const DEPTH = 16;
 const JUDGEMENTS: Judgement[] = ["inaccuracy", "mistake", "blunder"];
 const PLURAL = { inaccuracy: "Inaccuracies", mistake: "Mistakes", blunder: "Blunders" };
 
-export function GameViewer({ game }: { game: GameSummary }) {
+interface Props {
+  game: GameSummary;
+  /** A mistake found by the report, shown before this game is analyzed in full. */
+  moment?: Moment;
+}
+
+export function GameViewer({ game, moment }: Props) {
   const parsed = useMemo(() => {
     try {
       return parsePgn(game.pgn);
@@ -22,13 +29,13 @@ export function GameViewer({ game }: { game: GameSummary }) {
     }
   }, [game.pgn]);
   if (!parsed) return <p role="alert">This game&apos;s moves couldn&apos;t be read.</p>;
-  return <Viewer game={game} parsed={parsed} />;
+  return <Viewer game={game} moment={moment} parsed={parsed} />;
 }
 
-function Viewer({ game, parsed }: { game: GameSummary; parsed: ParsedGame }) {
+function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
   const { plies, startFen } = parsed;
   /** Number of moves played on the board; 0 is the starting position. */
-  const [at, setAt] = useState(0);
+  const [at, setAt] = useState(moment?.at ?? 0);
   const [orientation, setOrientation] = useState<Color>(game.playerColor ?? "white");
   /** evals[i] is the position after i moves. */
   const [evals, setEvals] = useState<Evaluation[]>([]);
@@ -96,7 +103,9 @@ function Viewer({ game, parsed }: { game: GameSummary; parsed: ParsedGame }) {
   const last = at > 0 ? plies[at - 1] : null;
   const current = evals[at] as Evaluation | undefined;
   const review = reviews[at - 1] as MoveReview | undefined;
-  const better = last && review?.judgement ? evals[at - 1].bestMove : undefined;
+  const fromReport = !review && moment?.at === at ? moment : undefined;
+  const judgement = review?.judgement ?? fromReport?.judgement;
+  const better = judgement && (fromReport ? fromReport.bestUci : evals[at - 1].bestMove);
 
   const squareStyles = last
     ? Object.fromEntries([last.from, last.to].map((s) => [s, { backgroundColor: "rgba(235, 190, 60, 0.5)" }]))
@@ -190,12 +199,12 @@ function Viewer({ game, parsed }: { game: GameSummary; parsed: ParsedGame }) {
         {done && <Summary game={game} colors={plies.map((p) => p.color)} reviews={reviews} />}
 
         <p aria-live="polite" className="min-h-6 text-sm">
-          {last && better && review?.judgement && (
+          {last && better && judgement && (
             <>
               <strong className="text-ink">{last.san}</strong> was{" "}
-              {review.judgement === "inaccuracy" ? "an" : "a"}{" "}
-              <span style={{ color: `var(--${review.judgement})` }} className="font-medium">
-                {review.judgement}
+              {judgement === "inaccuracy" ? "an" : "a"}{" "}
+              <span style={{ color: `var(--${judgement})` }} className="font-medium">
+                {judgement}
               </span>
               . Best was <strong>{uciToSan(last.before, better)}</strong>.
             </>
