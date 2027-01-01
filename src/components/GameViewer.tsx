@@ -12,7 +12,7 @@ import { formatScore, winPercent } from "@/lib/analysis";
 import { buildPuzzles } from "@/lib/practice";
 import { findMoment, type Moment } from "@/lib/report";
 import { ARROW_COLOR, Board } from "./Board";
-import { AdvantageGraph, MoveCounts, ScoreTiles } from "./GameTiles";
+import { AdvantageGraph, GameTable } from "./GameStats";
 import { BoardBadge, MOVE_STYLE, MoveBadge } from "./MoveBadge";
 import { playMoveSound } from "@/lib/sound";
 import { useEvaluations } from "@/lib/use-engine";
@@ -467,17 +467,16 @@ function Viewer({ game, moment, active, onBack, parsed }: Props & { parsed: Pars
           role="tabpanel"
           id="game-details"
           aria-labelledby={`tab-${tab}`}
-          className="@container py-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:px-3"
+          className="py-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:px-3"
         >
-          {/* Two columns when a small board leaves the room. */}
-          <div className="grid grid-cols-1 items-start gap-3 @2xl:grid-cols-2">
+          <div className="flex min-h-full flex-col gap-3">
             {error && (
               <p role="alert" className="tile text-sm text-blunder">
                 {error}
               </p>
             )}
             {tab === "moves" ? (
-              <section className="tile col-span-full">
+              <section className="tile">
                 <h3 className="text-sm font-bold">{book.name ?? "Every move"}</h3>
                 <div className="mt-2">
                   <MoveList plies={plies} moves={moves} at={at} onSelect={go} />
@@ -486,7 +485,7 @@ function Viewer({ game, moment, active, onBack, parsed }: Props & { parsed: Pars
             ) : (
               <>
                 {!done && (
-                  <section className="tile space-y-3">
+                  <section className="space-y-3">
                     <h3 className="text-xl leading-tight font-bold tracking-tight">
                       {running ? "Checking every move" : "See how well this game was played"}
                     </h3>
@@ -514,9 +513,6 @@ function Viewer({ game, moment, active, onBack, parsed }: Props & { parsed: Pars
                 )}
                 {done && (
                   <>
-                    <div className="grid grid-cols-2 gap-3">
-                      <ScoreTiles game={game} plies={plies} moves={moves} />
-                    </div>
                     <AdvantageGraph
                       game={game}
                       plies={plies}
@@ -525,30 +521,23 @@ function Viewer({ game, moment, active, onBack, parsed }: Props & { parsed: Pars
                       at={at}
                       onSelect={jumpTo}
                     />
-                    <section className="tile">
-                      <MoveCounts game={game} plies={plies} moves={moves} onShow={showNext} />
-                    </section>
+                    <GameTable game={game} plies={plies} moves={moves} onShow={showNext} />
                   </>
                 )}
                 {puzzles.length > 0 && (
-                  <section className="tile flex flex-wrap items-center justify-between gap-4">
-                    <h3 className="text-xl leading-tight font-bold tracking-tight">
-                      Replay the {puzzles.length === 1 ? "position" : "positions"} you got wrong
-                    </h3>
-                    <button
-                      onClick={() => setPracticing(true)}
-                      className="rounded-lg bg-accent px-6 py-3 font-bold text-accent-ink"
-                    >
-                      Practice {puzzles.length} {puzzles.length === 1 ? "mistake" : "mistakes"}
-                    </button>
-                  </section>
+                  <button
+                    onClick={() => setPracticing(true)}
+                    className="rounded-lg bg-accent px-5 py-3 font-bold text-accent-ink"
+                  >
+                    Practice {puzzles.length} {puzzles.length === 1 ? "mistake" : "mistakes"}
+                  </button>
                 )}
                 {game.url && (
                   <a
                     href={game.url}
                     target="_blank"
                     rel="noreferrer"
-                    className="px-1 text-sm underline"
+                    className="self-start text-sm underline"
                   >
                     View on Chess.com
                   </a>
