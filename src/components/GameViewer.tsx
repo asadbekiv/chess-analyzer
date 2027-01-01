@@ -17,7 +17,6 @@ import { BoardBadge, MOVE_STYLE, MoveBadge } from "./MoveBadge";
 import { playMoveSound } from "@/lib/sound";
 import { Paint } from "./Paint";
 import { PlayerBar } from "./PlayerBar";
-import { TimeTile } from "./TimeTile";
 import { MoveList } from "./MoveList";
 import { PracticePanel } from "./PracticePanel";
 import { SoundToggle } from "./SoundToggle";
@@ -431,7 +430,6 @@ function Viewer({ game, moment, active, onBack, parsed }: Props & { parsed: Pars
                   </button>
                 </section>
               )}
-              <TimeTile game={game} plies={plies} at={at} onSelect={jumpTo} />
               {game.url && (
                 <a
                   href={game.url}
