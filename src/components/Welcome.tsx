@@ -12,59 +12,65 @@ export const EXAMPLE_PGN = `[White "Paul Morphy"]
 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8# 1-0`;
 
 const STEPS = [
-  ["Load your games", "Enter your Chess.com username above, or paste a PGN from anywhere."],
-  ["See every move judged", "From brilliant to blunder, with the better move shown on the board."],
-  ["Practice your mistakes", "Get a report on your habits and replay the positions you got wrong."],
+  {
+    title: "Load your games",
+    text: "Enter your Chess.com username above, or paste a PGN from anywhere.",
+    style: "tile-deep",
+  },
+  {
+    title: "See every move judged",
+    text: "From brilliant to blunder, with the better move shown on the board.",
+    style: "tile-sun",
+  },
+  {
+    title: "Practice your mistakes",
+    text: "Get a report on your habits and replay the positions you got wrong.",
+    style: "tile-leaf",
+  },
 ];
 
 const HIGHLIGHTS = { d8: "#2f7d3b99", d1: "#2f7d3b99" };
 
 export function Welcome({ onExample }: { onExample: () => void }) {
   return (
-    <div className="card grid items-center gap-8 p-6 sm:p-8 xl:grid-cols-[minmax(0,1fr)_22rem]">
-      <div>
-        <h2 className="text-3xl font-semibold tracking-tight text-balance">
+    <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_30rem]">
+      <div className="tile flex flex-col items-start justify-center gap-5 sm:p-10">
+        <h2 className="text-4xl leading-[1.08] font-extrabold tracking-tight text-balance sm:text-5xl">
           Find out where your games slip away
         </h2>
-        <ol className="mt-6 space-y-4">
-          {STEPS.map(([title, text], i) => (
-            <li key={title} className="flex gap-3">
-              <span
-                aria-hidden
-                className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-semibold text-accent-ink"
-              >
-                {i + 1}
-              </span>
-              <span>
-                <strong className="font-medium">{title}</strong>
-                <span className="block text-sm text-muted">{text}</span>
-              </span>
-            </li>
-          ))}
-        </ol>
+        <p className="text-muted">
+          Free, with no account. Everything is analyzed on your own device.
+        </p>
         <button
           onClick={onExample}
-          className="mt-6 rounded-md border border-accent px-4 py-2 font-medium text-accent hover:bg-bg"
+          className="rounded-full bg-accent px-6 py-3 font-bold text-accent-ink"
         >
           Try a famous game
         </button>
-        <p className="mt-3 text-sm text-muted">
-          Free, with no account. Everything is analyzed on your own device.
-        </p>
       </div>
-      <div aria-hidden inert className="board relative mx-auto w-full max-w-88">
-        <Board
-          orientation="white"
-          highlights={HIGHLIGHTS}
-          options={{
-            id: "welcome",
-            position: "1n1Rkb1r/p4ppp/4q3/4p1B1/4P3/8/PPP2PPP/2K5 b - - 0 1",
-            allowDragging: false,
-            allowDrawingArrows: false,
-          }}
-        />
-        <BoardBadge square="d8" type="best" orientation="white" />
+      <div className="card p-2 sm:p-4">
+        <div aria-hidden inert className="board relative">
+          <Board
+            orientation="white"
+            highlights={HIGHLIGHTS}
+            options={{
+              id: "welcome",
+              position: "1n1Rkb1r/p4ppp/4q3/4p1B1/4P3/8/PPP2PPP/2K5 b - - 0 1",
+              allowDragging: false,
+              allowDrawingArrows: false,
+            }}
+          />
+          <BoardBadge square="d8" type="best" orientation="white" />
+        </div>
       </div>
+      <ol className="grid gap-3 sm:grid-cols-3 lg:col-span-2">
+        {STEPS.map(({ title, text, style }) => (
+          <li key={title} className={`tile ${style}`}>
+            <h3 className="text-xl leading-tight font-extrabold tracking-tight">{title}</h3>
+            <p className="mt-2 text-sm">{text}</p>
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }

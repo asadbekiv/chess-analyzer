@@ -59,11 +59,11 @@ export function SearchBar({ onSearch }: { onSearch: (username: string) => void }
         autoComplete="off"
         autoCapitalize="none"
         spellCheck={false}
-        className="min-w-0 flex-1 rounded-md bg-white px-3 py-2 text-[#16211a] placeholder:text-[#566459] focus-visible:outline-white md:w-64"
+        className="min-w-0 flex-1 rounded-full bg-panel px-5 py-2.5 placeholder:text-muted md:w-64"
       />
       <button
         type="submit"
-        className="rounded-md bg-[#f0c14b] px-4 py-2 font-medium text-[#2b2205] hover:bg-[#f6cf6b] focus-visible:outline-white"
+        className="rounded-full bg-accent px-5 py-2.5 font-bold text-accent-ink"
       >
         Get games
       </button>
@@ -72,16 +72,16 @@ export function SearchBar({ onSearch }: { onSearch: (username: string) => void }
           aria-label="Accounts you search most"
           // Keeps focus in the box, so that pressing a name doesn't close the list first.
           onMouseDown={(e) => e.preventDefault()}
-          className="absolute inset-x-0 top-full z-20 mt-2 overflow-hidden rounded-md border border-line bg-panel text-ink shadow-lg"
+          className="absolute inset-x-0 top-full z-20 mt-2 overflow-hidden rounded-3xl border border-line bg-panel text-ink shadow-lg"
         >
-          <p className="px-3 pt-2 pb-1 text-xs text-muted">Searched most</p>
+          <p className="px-5 pt-3 pb-1 text-xs text-muted">Searched most</p>
           <ul>
             {shown.map(({ name }) => (
               <li key={name} className="flex hover:bg-bg">
                 <button
                   type="button"
                   onClick={() => search(name)}
-                  className="min-w-0 flex-1 truncate px-3 py-2.5 text-left font-medium -outline-offset-2"
+                  className="min-w-0 flex-1 truncate px-5 py-2.5 text-left font-medium -outline-offset-2"
                 >
                   {name}
                 </button>

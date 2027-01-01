@@ -4,32 +4,30 @@
 :root {
   /* "only" stops phone browsers from recoloring the page, and the board with it. */
   color-scheme: only light;
-  --bg: #edf1ec;
+  --bg: #e4ecd6;
   --panel: #ffffff;
-  --line: #d3dcd3;
-  --ink: #16211a;
-  --muted: #566459;
-  --accent: #26704a;
-  --accent-ink: #ffffff;
-  --good: #26704a;
+  --line: #d2ddc2;
+  --ink: #1c2a14;
+  --muted: #536148;
+  --accent: #244214;
+  --accent-ink: #f2f8ea;
+  --good: #3a681e;
   --blunder: #b3261e;
-  --bar: #173d2a;
-  --shadow: 0 1px 2px rgb(22 33 26 / 0.06), 0 4px 14px rgb(22 33 26 / 0.05);
+  --deep: #244214;
 }
 
 [data-theme="dark"] {
   color-scheme: only dark;
-  --bg: #101613;
-  --panel: #19211d;
-  --line: #2d3a33;
-  --ink: #e9f0eb;
-  --muted: #9caea3;
-  --accent: #74c997;
-  --accent-ink: #0c1a12;
-  --good: #74c997;
+  --bg: #12190d;
+  --panel: #1f2918;
+  --line: #37452c;
+  --ink: #edf4e4;
+  --muted: #a9b79b;
+  --accent: #c8e4ac;
+  --accent-ink: #16210b;
+  --good: #a5d37a;
   --blunder: #ff8a80;
-  --bar: #12291d;
-  --shadow: none;
+  --deep: #36591f;
 }
 
 @theme inline {
@@ -42,28 +40,42 @@
   --color-accent-ink: var(--accent-ink);
   --color-good: var(--good);
   --color-blunder: var(--blunder);
-  --color-bar: var(--bar);
-  --font-sans: var(--font-geist-sans);
+  --color-leaf: #c8e4ac;
+  --font-sans: var(--font-jakarta);
   --font-mono: var(--font-geist-mono);
 }
 
-/* A raised surface that groups related content. */
+/* A rounded surface that groups related content, without padding. */
 @utility card {
-  border: 1px solid var(--line);
-  border-radius: 0.75rem;
+  border-radius: 1.5rem;
   background: var(--panel);
-  box-shadow: var(--shadow);
 }
 
-/* A board as wide as the screen on phones, where every pixel helps. */
-.board {
-  --board-radius: 0.5rem;
-}
-@media (width < 40rem) {
-  .board-wide {
-    --board-radius: 0;
-    margin-inline: -1rem;
+@utility tile {
+  border-radius: 1.5rem;
+  background: var(--panel);
+  padding: 1rem 1.125rem;
+  @media (width >= 40rem) {
+    padding: 1.25rem 1.5rem;
   }
+}
+
+/* The colored tiles are the same in both themes, apart from a lift in the dark. */
+@utility tile-deep {
+  background: var(--deep);
+  color: #f2f8ea;
+}
+@utility tile-sun {
+  background: #ffd84d;
+  color: #1c2a14;
+}
+@utility tile-leaf {
+  background: #c8e4ac;
+  color: #1c2a14;
+}
+
+.board {
+  --board-radius: 0.375rem;
 }
 
 /* iPhones zoom the whole page in when a smaller field is tapped. */

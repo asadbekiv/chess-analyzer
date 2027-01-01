@@ -20,7 +20,7 @@ export function GameList({ games, username, selectedId, onSelect, onLoadOlder, l
     return <p className="text-sm text-muted">{username} has no standard chess games yet.</p>;
   }
   return (
-    <section aria-label={`Games by ${username}`} className="card">
+    <section aria-label={`Games by ${username}`} className="card overflow-hidden">
       <ul className="max-h-72 lg:max-h-[32rem] divide-y divide-line overflow-y-auto">
         {games.map((game) => {
           const opponent = game.playerColor === "white" ? game.black : game.white;
@@ -31,7 +31,7 @@ export function GameList({ games, username, selectedId, onSelect, onLoadOlder, l
               <button
                 onClick={() => onSelect(game)}
                 aria-current={active || undefined}
-                className={`w-full px-3 py-2 text-left -outline-offset-2 hover:bg-bg ${active ? "bg-bg" : ""}`}
+                className={`w-full px-5 py-2.5 text-left -outline-offset-2 hover:bg-bg ${active ? "bg-bg" : ""}`}
               >
                 <span className="flex justify-between gap-2">
                   <span className="truncate font-medium">
@@ -54,7 +54,7 @@ export function GameList({ games, username, selectedId, onSelect, onLoadOlder, l
         <button
           onClick={onLoadOlder}
           disabled={loading}
-          className="w-full border-t border-line px-3 py-2 text-sm font-medium -outline-offset-2 disabled:opacity-50"
+          className="w-full border-t border-line px-5 py-2.5 text-sm font-medium -outline-offset-2 disabled:opacity-50"
         >
           {loading ? "Loading…" : "Load older games"}
         </button>

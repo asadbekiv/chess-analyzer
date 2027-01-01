@@ -2,14 +2,14 @@
 
 import { useTheme } from "@/lib/theme";
 
-/** Made for the dark green header, in both themes. */
+/** Offers the theme that is not in use. */
 export function ThemeToggle() {
   const [theme, setTheme] = useTheme();
   const other = theme === "dark" ? "light" : "dark";
   return (
     <button
       onClick={() => setTheme(other)}
-      className="flex shrink-0 items-center gap-2 rounded-full border border-white/30 px-3 py-1.5 text-sm font-medium text-white hover:bg-white/10 focus-visible:outline-white"
+      className="flex shrink-0 items-center gap-2 rounded-full border border-line bg-panel px-4 py-2 text-sm font-semibold"
     >
       <svg
         aria-hidden

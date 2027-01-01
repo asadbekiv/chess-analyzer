@@ -73,12 +73,13 @@ export function ReportPanel({ games, onOpenGame }: Props) {
   }
 
   const report = useMemo(() => (analyzed.length ? buildReport(analyzed) : null), [analyzed]);
-  const puzzles = useMemo(() => buildPuzzles(analyzed), [analyzed]);
+  const puzzles = useMemo(() => buildPuzzles(analyzed.map(({ game, findings }) => ({ game, moments: findings.moments }))), [analyzed]);
 
   if (practicing) {
     return (
       <PracticePanel
         puzzles={puzzles}
+        exitLabel="Your report"
         onExit={() => setPracticing(false)}
         onOpenMoment={onOpenGame}
       />
@@ -86,9 +87,9 @@ export function ReportPanel({ games, onOpenGame }: Props) {
   }
 
   return (
-    <div className="space-y-6">
-      <section className="card p-4">
-        <h2 className="text-lg font-semibold">Your report</h2>
+    <div className="space-y-3">
+      <section className="tile">
+        <h2 className="text-2xl font-extrabold tracking-tight">Your report</h2>
         <p className="mt-1 text-sm text-muted">
           Checks your recent games with Stockfish and shows what costs you the most points. Keep this tab
           open while it runs. Games already checked are remembered on this device.
@@ -100,7 +101,7 @@ export function ReportPanel({ games, onOpenGame }: Props) {
               value={timeClass}
               onChange={(e) => setTimeClass(e.target.value)}
               disabled={running}
-              className="rounded-md border border-line bg-bg px-3 py-2"
+              className="rounded-full border border-line bg-bg px-3 py-2"
             >
               <option value="all">All</option>
               {timeClasses.map((t) => (
@@ -116,7 +117,7 @@ export function ReportPanel({ games, onOpenGame }: Props) {
               value={limit}
               onChange={(e) => setLimit(Number(e.target.value))}
               disabled={running}
-              className="rounded-md border border-line bg-bg px-3 py-2"
+              className="rounded-full border border-line bg-bg px-3 py-2"
             >
               {[20, 50, 100].map((n) => (
                 <option key={n} value={n}>
@@ -128,7 +129,7 @@ export function ReportPanel({ games, onOpenGame }: Props) {
           {running ? (
             <button
               onClick={() => job.current?.abort()}
-              className="rounded-md border border-line px-4 py-2 font-medium"
+              className="rounded-full border border-line px-4 py-2 font-medium"
             >
               Stop
             </button>
@@ -136,7 +137,7 @@ export function ReportPanel({ games, onOpenGame }: Props) {
             <button
               onClick={start}
               disabled={chosen.length === 0}
-              className="rounded-md bg-accent px-4 py-2 font-medium text-accent-ink disabled:opacity-50"
+              className="rounded-full bg-accent px-4 py-2 font-medium text-accent-ink disabled:opacity-50"
             >
               Analyze {chosen.length} {chosen.length === 1 ? "game" : "games"}
             </button>
@@ -167,16 +168,16 @@ export function ReportPanel({ games, onOpenGame }: Props) {
         )}
       </section>
       {puzzles.length > 0 && !running && (
-        <section className="flex flex-wrap items-center justify-between gap-4 card p-4">
+        <section className="tile tile-leaf flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h3 className="font-semibold">Practice your mistakes</h3>
-            <p className="text-sm text-muted">
+            <h3 className="text-xl font-extrabold tracking-tight">Practice your mistakes</h3>
+            <p className="text-sm">
               Get the same positions again and find the move you missed.
             </p>
           </div>
           <button
             onClick={() => setPracticing(true)}
-            className="rounded-md bg-accent px-4 py-2 font-medium text-accent-ink"
+            className="rounded-full bg-[#1c2a14] px-5 py-2.5 font-bold text-white"
           >
             Practice {puzzles.length} {puzzles.length === 1 ? "position" : "positions"}
           </button>
@@ -202,11 +203,11 @@ function ReportView({
 
   return (
     <>
-      <dl className="card grid grid-cols-2 p-4 gap-x-6 gap-y-4 sm:grid-cols-4">
-        <Stat label={`Score in ${r.games} ${r.games === 1 ? "game" : "games"}`} value={`${Math.round(scorePercent(r))}%`}>
+      <dl className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <Stat style="tile-deep" label={`Score in ${r.games} ${r.games === 1 ? "game" : "games"}`} value={`${Math.round(scorePercent(r))}%`}>
           {r.wins} won, {r.draws} drawn, {r.losses} lost
         </Stat>
-        <Stat label="Accuracy" value={`${Math.round(r.accuracy)}%`}>
+        <Stat style="tile-sun" label="Accuracy" value={`${Math.round(r.accuracy)}%`}>
           average per game
         </Stat>
         <Stat label="Mistakes and blunders" value={(r.overall.errors / r.games).toFixed(1)}>
@@ -217,8 +218,8 @@ function ReportView({
         </Stat>
       </dl>
 
-      <section>
-        <h3 className="mb-3 font-semibold">What to work on</h3>
+      <section className="tile">
+        <h3 className="mb-3 text-xl font-extrabold tracking-tight">What to work on</h3>
         {r.games < ENOUGH_GAMES && !running && (
           <p className="mb-3 text-sm text-muted">
             This is based on only {r.games} {r.games === 1 ? "game" : "games"}, so treat it as a first
@@ -228,7 +229,7 @@ function ReportView({
         {advice.length > 0 ? (
           <ol className="space-y-3">
             {advice.map((a) => (
-              <li key={a.title} className="card p-4">
+              <li key={a.title} className="rounded-2xl bg-bg p-4">
                 <h4 className="font-medium">{a.title}</h4>
                 <p className="mt-1 text-sm text-muted">{a.evidence}</p>
                 <p className="mt-2 text-sm">{a.action}</p>
@@ -244,9 +245,9 @@ function ReportView({
         )}
       </section>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <section className="card p-4">
-          <h3 className="font-semibold">Where you go wrong</h3>
+      <div className="grid gap-3 md:grid-cols-2">
+        <section className="tile">
+          <h3 className="text-xl font-extrabold tracking-tight">Where you go wrong</h3>
           <p className="mb-3 text-sm text-muted">Mistakes and blunders per 100 moves</p>
           <ul className="space-y-3">
             {PHASES.map((p) => (
@@ -260,8 +261,8 @@ function ReportView({
             ))}
           </ul>
         </section>
-        <section className="card p-4">
-          <h3 className="font-semibold">How you go wrong</h3>
+        <section className="tile">
+          <h3 className="text-xl font-extrabold tracking-tight">How you go wrong</h3>
           <p className="mb-3 text-sm text-muted">Number of mistakes and blunders</p>
           {kinds.length ? (
             <ul className="space-y-3">
@@ -282,9 +283,9 @@ function ReportView({
       </div>
 
       {r.openings.length > 0 && (
-        <section>
-          <h3 className="mb-3 font-semibold">Openings</h3>
-          <div className="overflow-x-auto card">
+        <section className="tile">
+          <h3 className="mb-3 text-xl font-extrabold tracking-tight">Openings</h3>
+          <div className="-mx-3 overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-line text-left text-muted">
@@ -311,12 +312,12 @@ function ReportView({
         </section>
       )}
 
-      <section>
-        <h3 className="font-semibold">Game by game</h3>
+      <section className="tile">
+        <h3 className="text-xl font-extrabold tracking-tight">Game by game</h3>
         <p className="mb-3 text-sm text-muted">
           Game rating estimates the level you played at, from your rating and your accuracy.
         </p>
-        <div className="card max-h-96 overflow-auto">
+        <div className="-mx-3 max-h-96 overflow-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-line text-left text-muted">
@@ -350,9 +351,9 @@ function ReportView({
       </section>
 
       {r.worst.length > 0 && (
-        <section>
-          <h3 className="mb-3 font-semibold">Your costliest moments</h3>
-          <ul className="divide-y divide-line card">
+        <section className="tile">
+          <h3 className="mb-3 text-xl font-extrabold tracking-tight">Your costliest moments</h3>
+          <ul className="-mx-3 divide-y divide-line">
             {r.worst.map(({ game, moment }) => (
               <li key={game.id}>
                 <button
@@ -381,12 +382,19 @@ function colorScore(r: Report, color: "white" | "black"): string {
   return r.byColor[color].games ? `${Math.round(scorePercent(r.byColor[color]))}%` : "–";
 }
 
-function Stat({ label, value, children }: { label: string; value: string; children: React.ReactNode }) {
+interface StatProps {
+  label: string;
+  value: string;
+  style?: string;
+  children: React.ReactNode;
+}
+
+function Stat({ label, value, style = "", children }: StatProps) {
   return (
-    <div>
-      <dt className="text-sm text-muted">{label}</dt>
-      <dd className="text-2xl font-semibold">{value}</dd>
-      <dd className="text-xs text-muted">{children}</dd>
+    <div className={`tile ${style}`}>
+      <dt className="text-sm font-bold">{label}</dt>
+      <dd className="text-3xl leading-tight font-extrabold tracking-tight sm:text-4xl">{value}</dd>
+      <dd className="text-sm">{children}</dd>
     </div>
   );
 }

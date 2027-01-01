@@ -91,29 +91,32 @@ export function Analyzer() {
 
   return (
     <>
-      <header className="bg-bar text-white">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-4 sm:px-6">
-          <h1 className="mr-auto flex items-center gap-2 text-xl font-semibold tracking-tight">
-            <Logo className="size-8" />
+      <header>
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-3 px-3 pt-4 sm:px-6">
+          <h1 className="mr-auto flex items-center gap-2 text-xl font-extrabold tracking-tight">
+            <Logo className="size-9 text-good" />
             Chess Analyzer
           </h1>
           <SearchBar onSearch={search} />
           <ThemeToggle />
         </div>
       </header>
-      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
-        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
-          <aside className={`space-y-4 ${selected ? "order-last lg:order-none" : ""}`}>
-            {error && (
-              <p role="alert" className="text-sm text-blunder">
-                {error}
-              </p>
-            )}
-            {loading && !results && (
-              <p role="status" className="text-sm text-muted">
-                Loading games…
-              </p>
-            )}
+      <div className="mx-auto max-w-7xl px-3 py-4 sm:px-6">
+        {error && (
+          <p role="alert" className="tile mb-3 text-sm text-blunder">
+            {error}
+          </p>
+        )}
+        {loading && !results && (
+          <p role="status" className="tile mb-3 text-sm text-muted">
+            Loading games…
+          </p>
+        )}
+        <div
+          className={`grid grid-cols-1 items-start gap-3 ${results && !selected ? "lg:grid-cols-[20rem_minmax(0,1fr)]" : ""}`}
+        >
+          {/* An open game gets the whole width; "Back" returns to the list. */}
+          <aside hidden={selected !== null} className={`space-y-3 ${results ? "" : "order-last"}`}>
             {results && (
               <GameList
                 games={results.games}
@@ -126,8 +129,8 @@ export function Analyzer() {
                 loading={loading}
               />
             )}
-            <details className="card p-3">
-              <summary className="cursor-pointer text-sm font-medium">Paste a game (PGN)</summary>
+            <details className="tile">
+              <summary className="cursor-pointer text-sm font-bold">Paste a game (PGN)</summary>
               <form onSubmit={openPgn} className="mt-3 space-y-2">
                 <textarea
                   aria-label="PGN text"
@@ -135,7 +138,7 @@ export function Analyzer() {
                   onChange={(e) => setPgn(e.target.value)}
                   rows={6}
                   placeholder="1. e4 e5 2. Nf3 Nc6 …"
-                  className="w-full rounded-md border border-line bg-bg p-2 font-mono text-xs"
+                  className="w-full rounded-2xl border border-line bg-bg p-3 font-mono text-xs"
                 />
                 {pgnError && (
                   <p role="alert" className="text-sm text-blunder">
@@ -145,7 +148,7 @@ export function Analyzer() {
                 <button
                   type="submit"
                   disabled={!pgn.trim()}
-                  className="rounded-md border border-line px-3 py-1.5 text-sm font-medium disabled:opacity-50"
+                  className="rounded-full border border-line px-3 py-1.5 text-sm font-medium disabled:opacity-50"
                 >
                   Open game
                 </button>
@@ -158,7 +161,7 @@ export function Analyzer() {
               <>
                 <button
                   onClick={() => setSelected(null)}
-                  className="mb-4 rounded-md border border-line bg-panel px-3 py-1.5 text-sm font-medium"
+                  className="mb-3 rounded-full bg-panel px-4 py-2 text-sm font-semibold"
                 >
                   ← Back
                 </button>
@@ -184,7 +187,7 @@ export function Analyzer() {
           </main>
         </div>
 
-        <footer className="mt-10 text-xs text-muted">
+        <footer className="mt-8 px-1 text-xs text-muted">
           Analysis by{" "}
           <a className="underline" href="https://github.com/nmrugg/stockfish.js">
             Stockfish.js

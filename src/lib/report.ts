@@ -74,6 +74,28 @@ function kindOf(ply: Ply, before: Evaluation, after: Evaluation): ErrorKind {
   return (ply.color === "w" ? chances : 100 - chances) >= 70 ? "winning" : "other";
 }
 
+/** The move as a moment to learn from, if it was a mistake or a blunder. */
+export function findMoment(
+  plies: Ply[],
+  i: number,
+  before: Evaluation,
+  after: Evaluation,
+): Moment | undefined {
+  const ply = plies[i];
+  const { judgement, loss } = reviewMove(ply, before, after);
+  if (judgement !== "mistake" && judgement !== "blunder") return undefined;
+  return {
+    at: i + 1,
+    san: ply.san,
+    judgement,
+    loss,
+    kind: kindOf(ply, before, after),
+    why: explainMove(ply, plies[i - 1], before, after, "your"),
+    bestUci: before.bestMove,
+    bestSan: before.bestMove && uciToSan(ply.before, before.bestMove),
+  };
+}
+
 async function analyzeGame(engine: Engine, game: GameSummary): Promise<Findings> {
   const { startFen, plies, opening } = parsePgn(game.pgn);
   const side = game.playerColor === "black" ? "b" : "w";
@@ -110,18 +132,8 @@ async function analyzeGame(engine: Engine, game: GameSummary): Promise<Findings>
         t.moves++;
         if (serious) t.errors++;
       }
-      if (serious) {
-        findings.moments.push({
-          at: i + 1,
-          san: ply.san,
-          judgement: review.judgement!,
-          loss: review.loss,
-          kind: kindOf(ply, before, after),
-          why: explainMove(ply, plies[i - 1], before, after, "your"),
-          bestUci: before.bestMove,
-          bestSan: before.bestMove && uciToSan(ply.before, before.bestMove),
-        });
-      }
+      const moment = findMoment(plies, i, before, after);
+      if (moment) findings.moments.push(moment);
     }
     before = after;
   }

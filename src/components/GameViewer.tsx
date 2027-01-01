@@ -3,18 +3,20 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Color, GameSummary } from "@/lib/chesscom";
 import { findBookLine, type BookLine } from "@/lib/book";
-import { classifyMove, MOVE_CLASSES, type ClassifiedMove, type MoveClass } from "@/lib/classify";
+import { classifyMove, type MoveClass } from "@/lib/classify";
 import { explainMove } from "@/lib/explain";
-import { gameRating } from "@/lib/rating";
 import { runOnEngines, type Evaluation } from "@/lib/engine";
 import { parsePgn, uciToSan, type ParsedGame } from "@/lib/game";
 import { formatScore, winPercent } from "@/lib/analysis";
-import type { Moment } from "@/lib/report";
+import { buildPuzzles } from "@/lib/practice";
+import { findMoment, type Moment } from "@/lib/report";
 import { ARROW_COLOR, Board } from "./Board";
+import { AdvantageGraph, MoveCounts, ScoreTiles } from "./GameTiles";
 import { BoardBadge, MOVE_STYLE, MoveBadge } from "./MoveBadge";
 import { playMoveSound } from "@/lib/sound";
 import { Paint } from "./Paint";
 import { MoveList } from "./MoveList";
+import { PracticePanel } from "./PracticePanel";
 import { SoundToggle } from "./SoundToggle";
 
 /** Strong enough to catch club-level mistakes, quick enough for a whole game. */
@@ -50,9 +52,12 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
   const [book, setBook] = useState<BookLine>({ length: 0 });
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [practicing, setPracticing] = useState(false);
   const job = useRef<AbortController | null>(null);
+  const board = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (practicing) return;
     function onKey(e: KeyboardEvent) {
       if (e.altKey || e.ctrlKey || e.metaKey) return;
       if (e.target instanceof HTMLElement && e.target.closest("input, textarea")) return;
@@ -68,7 +73,7 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [plies.length]);
+  }, [plies.length, practicing]);
 
   useEffect(() => () => job.current?.abort(), []);
 
@@ -143,12 +148,18 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
     ? [{ startSquare: better.slice(0, 2), endSquare: better.slice(2, 4), color: ARROW_COLOR }]
     : [];
 
+  /** Jumps to a move, bringing the board back if it has scrolled away, as on phones. */
+  function jumpTo(to: number) {
+    setAt(to);
+    board.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
+
   /** Goes to the next move of this kind by this side, wrapping around. */
-  function showNext(color: "w" | "b", wanted: MoveClass) {
+  function showNext(color: Color, wanted: MoveClass) {
     const matches = plies.flatMap((p, i) =>
-      p.color === color && moves[i]?.class === wanted ? [i + 1] : [],
+      p.color === color[0] && moves[i]?.class === wanted ? [i + 1] : [],
     );
-    setAt((now) => matches.find((m) => m > now) ?? matches[0] ?? now);
+    jumpTo(matches.find((m) => m > at) ?? matches[0] ?? at);
   }
 
   const nav = [
@@ -159,15 +170,40 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
   ];
   const top: Color = orientation === "white" ? "black" : "white";
 
+  /** The searched player's own mistakes in this game. */
+  const puzzles = useMemo(() => {
+    if (!done || !game.playerColor) return [];
+    const side = game.playerColor[0];
+    const moments = plies.flatMap((p, i) => {
+      const found = p.color === side ? findMoment(plies, i, evals[i]!, evals[i + 1]!) : undefined;
+      return found ? [found] : [];
+    });
+    return buildPuzzles([{ game, moments }]);
+  }, [done, evals, game, plies]);
+
+  if (practicing) {
+    return (
+      <PracticePanel
+        puzzles={puzzles}
+        exitLabel="The game"
+        onExit={() => setPracticing(false)}
+        onOpenMoment={(_, m) => {
+          setPracticing(false);
+          setAt(m.at);
+        }}
+      />
+    );
+  }
+
   return (
-    <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,36rem)_minmax(0,1fr)]">
-      <div className="mx-auto w-full max-w-xl space-y-2">
-        <div className="flex items-center justify-between gap-3">
+    <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
+      <div ref={board} className="card mx-auto w-full max-w-2xl space-y-2 p-2 sm:p-4">
+        <div className="flex items-center justify-between gap-3 pl-1">
           <PlayerName game={game} color={top} />
           <div className="flex shrink-0 gap-2">
             <button
               onClick={() => setOrientation(top)}
-              className="flex items-center gap-2 rounded-md border border-accent bg-panel px-3 py-1.5 text-sm font-medium"
+              className="flex items-center gap-2 rounded-full border border-line px-3.5 py-2 text-sm font-semibold"
             >
               <svg
                 aria-hidden
@@ -188,7 +224,7 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
         </div>
         <div className="flex flex-col gap-2 sm:flex-row">
           <EvalBar evaluation={current} orientation={orientation} />
-          <div className="board board-wide relative min-w-0 sm:flex-1">
+          <div className="board relative min-w-0 sm:flex-1">
             <Board
               orientation={orientation}
               highlights={highlights}
@@ -204,7 +240,9 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
             {last && type && <BoardBadge square={last.to} type={type} orientation={orientation} />}
           </div>
         </div>
-        <PlayerName game={game} color={orientation} />
+        <div className="pl-1">
+          <PlayerName game={game} color={orientation} />
+        </div>
         <div className="flex gap-2 pt-1">
           {nav.map(({ label, icon, to }) => (
             <button
@@ -212,7 +250,7 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
               aria-label={label}
               onClick={() => setAt(to)}
               disabled={to < 0 || to > plies.length || to === at}
-              className="flex-1 rounded-md border border-line bg-panel py-3 disabled:opacity-40"
+              className="flex-1 rounded-full bg-accent py-3 text-accent-ink disabled:opacity-35"
             >
               <svg
                 aria-hidden
@@ -229,10 +267,7 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
             </button>
           ))}
         </div>
-      </div>
-
-      <div className="space-y-4">
-        <p aria-live="polite" className="min-h-6 text-sm">
+        <p aria-live="polite" className="min-h-10 px-1 pt-1 text-sm">
           {last && type && (
             <span className="flex items-center gap-2">
               <MoveBadge type={type} className="size-6 text-xs" />
@@ -248,46 +283,80 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
             </span>
           )}
         </p>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 *:col-span-2">
         {error && (
-          <p role="alert" className="text-sm text-blunder">
+          <p role="alert" className="tile text-sm text-blunder">
             {error}
           </p>
         )}
-        {running ? (
-          <div className="space-y-1">
-            <p className="text-sm text-muted">
-              {checked} of {plies.length + 1} positions checked
-            </p>
-            <progress
-              aria-label="Analysis progress"
-              className="h-2 w-full accent-accent"
-              value={checked}
-              max={plies.length + 1}
-            />
-          </div>
-        ) : (
-          !done && (
-            <button
-              onClick={analyze}
-              className="w-full rounded-md bg-accent px-4 py-2 font-medium text-accent-ink"
-            >
-              Analyze this game
-            </button>
-          )
+        {!done && (
+          <section className="tile tile-leaf space-y-3">
+            <h3 className="text-2xl leading-tight font-extrabold tracking-tight">
+              {running ? "Checking every move" : "See how well this game was played"}
+            </h3>
+            {running ? (
+              <>
+                <progress
+                  aria-label="Analysis progress"
+                  className="h-2 w-full accent-[#244214]"
+                  value={checked}
+                  max={plies.length + 1}
+                />
+                <p className="text-sm">
+                  {checked} of {plies.length + 1} positions checked
+                </p>
+              </>
+            ) : (
+              <button
+                onClick={analyze}
+                className="w-full rounded-full bg-[#1c2a14] px-5 py-3 font-bold text-white"
+              >
+                Analyze this game
+              </button>
+            )}
+          </section>
         )}
         {done && (
-          <Summary
-            game={game}
-            colors={plies.map((p) => p.color)}
-            moves={moves}
-            onShow={showNext}
-          />
+          <>
+            <div className="grid grid-cols-2 gap-3">
+              <ScoreTiles game={game} plies={plies} moves={moves} />
+            </div>
+            <AdvantageGraph
+              game={game}
+              plies={plies}
+              moves={moves}
+              evals={evals}
+              at={at}
+              onSelect={jumpTo}
+            />
+            <section className="tile sm:max-lg:col-span-1 xl:col-span-1">
+              <MoveCounts game={game} plies={plies} moves={moves} onShow={showNext} />
+            </section>
+          </>
         )}
-        {book.name && <p className="text-sm text-muted">{book.name}</p>}
-
-        <MoveList plies={plies} moves={moves} at={at} onSelect={setAt} />
+        <section className={`tile ${done ? "sm:max-lg:col-span-1 xl:col-span-1" : ""}`}>
+          <h3 className="text-sm font-bold">{book.name ?? "Move list"}</h3>
+          <div className="mt-2">
+            <MoveList plies={plies} moves={moves} at={at} onSelect={setAt} />
+          </div>
+        </section>
+        {puzzles.length > 0 && (
+          <section className="tile tile-leaf flex flex-wrap items-center justify-between gap-4">
+            <h3 className="text-2xl leading-tight font-extrabold tracking-tight">
+              Replay the {puzzles.length === 1 ? "position" : "positions"} you got wrong
+            </h3>
+            <button
+              onClick={() => setPracticing(true)}
+              className="rounded-full bg-[#1c2a14] px-6 py-3 font-bold text-white"
+            >
+              Practice {puzzles.length} {puzzles.length === 1 ? "mistake" : "mistakes"}
+            </button>
+          </section>
+        )}
         {game.url && (
-          <a href={game.url} target="_blank" rel="noreferrer" className="text-sm underline">
+          <a href={game.url} target="_blank" rel="noreferrer" className="px-1 text-sm underline">
             View on Chess.com
           </a>
         )}
@@ -341,98 +410,5 @@ function EvalBar({ evaluation, orientation }: { evaluation?: Evaluation; orienta
         {label}
       </span>
     </div>
-  );
-}
-
-interface SummaryProps {
-  game: GameSummary;
-  colors: ("w" | "b")[];
-  moves: (ClassifiedMove | undefined)[];
-  onShow: (color: "w" | "b", type: MoveClass) => void;
-}
-
-function Summary({ game, colors, moves, onShow }: SummaryProps) {
-  const sides = (["w", "b"] as const).map((color) => {
-    const own = moves.filter((m, i) => m !== undefined && colors[i] === color) as ClassifiedMove[];
-    const player = color === "w" ? game.white : game.black;
-    const accuracy = own.length
-      ? own.reduce((sum, m) => sum + m.accuracy, 0) / own.length
-      : undefined;
-    return {
-      color,
-      name: player.name,
-      accuracy: accuracy === undefined ? "–" : `${Math.round(accuracy)}%`,
-      // Wait for the whole game: the number would jump around while moves come in.
-      rating:
-        accuracy !== undefined && moves.every((m) => m !== undefined)
-          ? gameRating(accuracy, own.length, player.rating)
-          : undefined,
-      count: (type: MoveClass) => own.filter((m) => m.class === type).length,
-    };
-  });
-  return (
-    <table className="card w-full table-fixed border-separate border-spacing-0 pb-1.5 text-sm">
-      <thead>
-        <tr className="*:border-b *:border-line">
-          <td className="w-2/5 px-3 py-2" />
-          {sides.map((s) => (
-            <th key={s.color} scope="col" className="truncate px-3 py-2 text-right font-medium">
-              {s.name}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody className="tabular-nums">
-        <tr>
-          <th scope="row" className="px-3 py-1.5 text-left font-normal">
-            Accuracy
-          </th>
-          {sides.map((s) => (
-            <td key={s.color} className="px-3 py-1.5 text-right font-semibold">
-              {s.accuracy}
-            </td>
-          ))}
-        </tr>
-        {MOVE_CLASSES.map((type) => (
-          <tr key={type}>
-            <th scope="row" className="px-3 py-1 text-left font-normal">
-              <span className="flex items-center gap-2">
-                <MoveBadge type={type} className="size-5 text-[0.65rem]" />
-                {MOVE_STYLE[type].many}
-              </span>
-            </th>
-            {sides.map((s) => {
-              const count = s.count(type);
-              return (
-                <td key={s.color} className="px-3 py-1 text-right">
-                  {count > 0 ? (
-                    <button
-                      onClick={() => onShow(s.color, type)}
-                      aria-label={`${MOVE_STYLE[type].many} by ${s.name}: ${count}. Show next`}
-                      className="font-medium underline decoration-line underline-offset-4 hover:decoration-ink"
-                    >
-                      {count}
-                    </button>
-                  ) : (
-                    <span className="text-muted">0</span>
-                  )}
-                </td>
-              );
-            })}
-          </tr>
-        ))}
-        <tr className="*:border-t *:border-line">
-          <th scope="row" className="px-3 pt-3 pb-2 text-left font-semibold">
-            Game rating
-            <span className="block text-xs font-normal text-muted">estimate</span>
-          </th>
-          {sides.map((s) => (
-            <td key={s.color} className="px-3 pt-3 pb-2 text-right align-top text-xl font-semibold">
-              {s.rating ?? "–"}
-            </td>
-          ))}
-        </tr>
-      </tbody>
-    </table>
   );
 }

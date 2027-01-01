@@ -2,7 +2,7 @@ import { Chess } from "chess.js";
 import { winPercent } from "./analysis";
 import type { GameSummary } from "./chesscom";
 import type { Engine } from "./engine";
-import type { AnalyzedGame, Moment } from "./report";
+import type { Moment } from "./report";
 
 const SOLVED_KEY = "chess-analyzer:v1:solved";
 const DEPTH = 14;
@@ -17,12 +17,18 @@ export interface Puzzle {
 }
 
 /** The player's mistakes and blunders as puzzles, costliest first. */
-export function buildPuzzles(analyzed: AnalyzedGame[]): Puzzle[] {
+export function buildPuzzles(analyzed: { game: GameSummary; moments: Moment[] }[]): Puzzle[] {
   return analyzed
-    .flatMap(({ game, findings }) =>
-      findings.moments.flatMap((moment) =>
+    .flatMap(({ game, moments }) =>
+      moments.flatMap((moment) =>
         moment.bestUci
-          ? [{ id: `${game.id}#${moment.at}`, game, moment: { ...moment, bestUci: moment.bestUci } }]
+          ? [
+              {
+                id: `${game.id}#${moment.at}`,
+                game,
+                moment: { ...moment, bestUci: moment.bestUci },
+              },
+            ]
           : [],
       ),
     )
@@ -63,7 +69,11 @@ export function tryMove(fen: string, from: string, to: string): Attempt | null {
 }
 
 /** Whether a move other than the engine's favorite is about as good. */
-export async function isGoodEnough(engine: Engine, fen: string, attempt: Attempt): Promise<boolean> {
+export async function isGoodEnough(
+  engine: Engine,
+  fen: string,
+  attempt: Attempt,
+): Promise<boolean> {
   const before = await engine.evaluate(fen, DEPTH);
   const after = await engine.evaluate(attempt.after, DEPTH);
   const loss = winPercent(before.score) - winPercent(after.score);

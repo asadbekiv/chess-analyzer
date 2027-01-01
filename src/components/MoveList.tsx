@@ -34,7 +34,7 @@ export function MoveList({ plies, moves, at, onSelect }: Props) {
   return (
     <div
       ref={list}
-      className="relative grid max-h-96 grid-cols-[3rem_1fr_1fr] overflow-y-auto card p-2 text-sm"
+      className="relative grid max-h-96 grid-cols-[2.25rem_1fr_1fr] overflow-y-auto text-sm"
     >
       {plies.map((ply, i) => {
         const type = moves[i]?.class;
@@ -42,7 +42,7 @@ export function MoveList({ plies, moves, at, onSelect }: Props) {
         return (
           <div key={i} className="contents">
             {(ply.color === "w" || i === 0) && (
-              <span className="col-start-1 px-2 py-2 text-muted sm:py-1 tabular-nums">{moveNumber(ply)}.</span>
+              <span className="col-start-1 py-2 text-muted sm:py-1 tabular-nums">{moveNumber(ply)}.</span>
             )}
             <button
               onClick={() => onSelect(i + 1)}

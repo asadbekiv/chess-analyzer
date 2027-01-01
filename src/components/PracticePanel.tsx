@@ -20,11 +20,13 @@ import { SoundToggle } from "./SoundToggle";
 
 interface Props {
   puzzles: Puzzle[];
+  /** Where leaving goes, e.g. "Your report". */
+  exitLabel: string;
   onExit: () => void;
   onOpenMoment: (game: GameSummary, moment: Moment) => void;
 }
 
-export function PracticePanel({ puzzles, onExit, onOpenMoment }: Props) {
+export function PracticePanel({ puzzles, exitLabel, onExit, onOpenMoment }: Props) {
   const [solved, setSolved] = useState(loadSolved);
   const [queue, setQueue] = useState(() => puzzles.filter((p) => !solved.has(p.id)));
   /** Changes with every puzzle shown, so one that comes back starts fresh. */
@@ -79,9 +81,9 @@ export function PracticePanel({ puzzles, onExit, onOpenMoment }: Props) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <button
           onClick={onExit}
-          className="rounded-md border border-line bg-panel px-3 py-1.5 text-sm font-medium"
+          className="rounded-full border border-line bg-panel px-3 py-1.5 text-sm font-medium"
         >
-          ← Your report
+          ← {exitLabel}
         </button>
         <div className="flex items-center gap-3">
           <p className="text-sm text-muted">
@@ -108,7 +110,7 @@ export function PracticePanel({ puzzles, onExit, onOpenMoment }: Props) {
           </p>
           <button
             onClick={restart}
-            className="mt-4 rounded-md bg-accent px-4 py-2 font-medium text-accent-ink"
+            className="mt-4 rounded-full bg-accent px-4 py-2 font-medium text-accent-ink"
           >
             Practice again
           </button>
@@ -197,9 +199,9 @@ function PuzzleView({ puzzle, check, onSolved, onNext, onOpenMoment }: PuzzlePro
   const showAttempt = attempt && (status === "checking" || status === "solved");
 
   return (
-    <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,36rem)_minmax(0,1fr)]">
-      <div className="mx-auto w-full max-w-xl">
-        <div className="board board-wide">
+    <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
+      <div className="card mx-auto w-full max-w-2xl p-2 sm:p-4">
+        <div className="board">
           <Board
             orientation={ply.color === "w" ? "white" : "black"}
             highlights={highlights}
@@ -222,9 +224,9 @@ function PuzzleView({ puzzle, check, onSolved, onNext, onOpenMoment }: PuzzlePro
         </div>
       </div>
 
-      <div className="space-y-4">
+      <div className="tile space-y-4">
         <div>
-          <h2 className="text-lg font-semibold">{side} to move</h2>
+          <h2 className="text-2xl font-extrabold tracking-tight">{side} to move</h2>
           <p className="text-sm text-muted">
             Move {moveNumber(ply)} of your game against {opponent}. You went wrong here. Find a
             better move.
@@ -282,13 +284,13 @@ function PuzzleView({ puzzle, check, onSolved, onNext, onOpenMoment }: PuzzlePro
             <>
               <button
                 onClick={onNext}
-                className="rounded-md bg-accent px-4 py-2 font-medium text-accent-ink"
+                className="rounded-full bg-accent px-4 py-2 font-medium text-accent-ink"
               >
                 Next puzzle
               </button>
               <button
                 onClick={() => onOpenMoment(game, moment)}
-                className="rounded-md border border-line bg-panel px-4 py-2"
+                className="rounded-full border border-line bg-panel px-4 py-2"
               >
                 See it in the game
               </button>
@@ -298,21 +300,21 @@ function PuzzleView({ puzzle, check, onSolved, onNext, onOpenMoment }: PuzzlePro
               <button
                 onClick={() => setHinted(true)}
                 disabled={hinted || status === "checking"}
-                className="rounded-md border border-line bg-panel px-4 py-2 disabled:opacity-50"
+                className="rounded-full border border-line bg-panel px-4 py-2 disabled:opacity-50"
               >
                 Hint
               </button>
               <button
                 onClick={() => setStatus("revealed")}
                 disabled={status === "checking"}
-                className="rounded-md border border-line bg-panel px-4 py-2 disabled:opacity-50"
+                className="rounded-full border border-line bg-panel px-4 py-2 disabled:opacity-50"
               >
                 Show answer
               </button>
               <button
                 onClick={onNext}
                 disabled={status === "checking"}
-                className="rounded-md border border-line bg-panel px-4 py-2 disabled:opacity-50"
+                className="rounded-full border border-line bg-panel px-4 py-2 disabled:opacity-50"
               >
                 Skip
               </button>
