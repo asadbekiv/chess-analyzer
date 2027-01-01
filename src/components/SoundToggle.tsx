@@ -1,9 +1,11 @@
 "use client";
 
-import { useSoundEnabled } from "@/lib/sound";
+import { useEffect } from "react";
+import { preloadSounds, useSoundEnabled } from "@/lib/sound";
 
 export function SoundToggle() {
   const [enabled, setEnabled] = useSoundEnabled();
+  useEffect(() => void preloadSounds(), []);
   return (
     <button
       onClick={() => setEnabled(!enabled)}
