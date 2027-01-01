@@ -34,7 +34,7 @@ export function MoveList({ plies, moves, at, onSelect }: Props) {
   return (
     <div
       ref={list}
-      className="relative grid max-h-96 grid-cols-[3rem_1fr_1fr] overflow-y-auto rounded-lg border border-line bg-panel p-2 text-sm"
+      className="relative grid max-h-96 grid-cols-[3rem_1fr_1fr] overflow-y-auto card p-2 text-sm"
     >
       {plies.map((ply, i) => {
         const type = moves[i]?.class;

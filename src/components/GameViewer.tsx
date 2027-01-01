@@ -9,7 +9,8 @@ import { runOnEngines, type Evaluation } from "@/lib/engine";
 import { parsePgn, uciToSan, type ParsedGame } from "@/lib/game";
 import { formatScore, winPercent } from "@/lib/analysis";
 import type { Moment } from "@/lib/report";
-import { MOVE_STYLE, MoveBadge } from "./MoveBadge";
+import { BoardBadge, MOVE_STYLE, MoveBadge } from "./MoveBadge";
+import { BOARD_COLORS } from "@/lib/board";
 import { playMoveSound } from "@/lib/sound";
 import { MoveList } from "./MoveList";
 import { SoundToggle } from "./SoundToggle";
@@ -179,8 +180,7 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
                 animationDurationInMs: 150,
                 squareStyles,
                 arrows,
-                darkSquareStyle: { backgroundColor: "#6f9379" },
-                lightSquareStyle: { backgroundColor: "#eaeede" },
+                ...BOARD_COLORS,
               }}
             />
             {last && type && <BoardBadge square={last.to} type={type} orientation={orientation} />}
@@ -295,27 +295,6 @@ function EvalBar({ evaluation, orientation }: { evaluation?: Evaluation; orienta
   );
 }
 
-/** The move's sign, on the corner of the square it went to. */
-function BoardBadge({ square, type, orientation }: { square: string; type: MoveClass; orientation: Color }) {
-  const file = square.charCodeAt(0) - 97;
-  const rank = Number(square[1]) - 1;
-  const column = orientation === "white" ? file : 7 - file;
-  const row = orientation === "white" ? 7 - rank : rank;
-  return (
-    <div
-      className="pointer-events-none absolute z-10"
-      // Kept inside the board on the top row and right-hand column.
-      style={{
-        left: `${Math.min((column + 1) * 12.5, 97.5)}%`,
-        top: `${Math.max(row * 12.5, 2.5)}%`,
-        transform: "translate(-50%, -50%)",
-      }}
-    >
-      <MoveBadge type={type} className="size-6 text-xs shadow ring-2 ring-white sm:size-7 sm:text-sm" />
-    </div>
-  );
-}
-
 interface SummaryProps {
   game: GameSummary;
   colors: ("w" | "b")[];
@@ -336,9 +315,9 @@ function Summary({ game, colors, moves, onShow }: SummaryProps) {
     };
   });
   return (
-    <table className="w-full table-fixed rounded-lg border border-line bg-panel text-sm">
+    <table className="card w-full table-fixed border-separate border-spacing-0 pb-1.5 text-sm">
       <thead>
-        <tr className="border-b border-line">
+        <tr className="*:border-b *:border-line">
           <td className="w-2/5 px-3 py-2" />
           {sides.map((s) => (
             <th key={s.color} scope="col" className="truncate px-3 py-2 text-right font-medium">

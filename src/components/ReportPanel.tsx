@@ -86,7 +86,7 @@ export function ReportPanel({ games, onOpenMoment }: Props) {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-lg border border-line bg-panel p-4">
+      <section className="card p-4">
         <h2 className="text-lg font-semibold">Your report</h2>
         <p className="mt-1 text-sm text-muted">
           Checks your recent games with Stockfish and shows what costs you the most points. Keep this tab
@@ -166,7 +166,7 @@ export function ReportPanel({ games, onOpenMoment }: Props) {
         )}
       </section>
       {puzzles.length > 0 && !running && (
-        <section className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-line bg-panel p-4">
+        <section className="flex flex-wrap items-center justify-between gap-4 card p-4">
           <div>
             <h3 className="font-semibold">Practice your mistakes</h3>
             <p className="text-sm text-muted">
@@ -201,7 +201,7 @@ function ReportView({
 
   return (
     <>
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
+      <dl className="card grid grid-cols-2 p-4 gap-x-6 gap-y-4 sm:grid-cols-4">
         <Stat label={`Score in ${r.games} ${r.games === 1 ? "game" : "games"}`} value={`${Math.round(scorePercent(r))}%`}>
           {r.wins} won, {r.draws} drawn, {r.losses} lost
         </Stat>
@@ -227,7 +227,7 @@ function ReportView({
         {advice.length > 0 ? (
           <ol className="space-y-3">
             {advice.map((a) => (
-              <li key={a.title} className="rounded-lg border border-line bg-panel p-4">
+              <li key={a.title} className="card p-4">
                 <h4 className="font-medium">{a.title}</h4>
                 <p className="mt-1 text-sm text-muted">{a.evidence}</p>
                 <p className="mt-2 text-sm">{a.action}</p>
@@ -244,7 +244,7 @@ function ReportView({
       </section>
 
       <div className="grid gap-6 md:grid-cols-2">
-        <section>
+        <section className="card p-4">
           <h3 className="font-semibold">Where you go wrong</h3>
           <p className="mb-3 text-sm text-muted">Mistakes and blunders per 100 moves</p>
           <ul className="space-y-3">
@@ -259,7 +259,7 @@ function ReportView({
             ))}
           </ul>
         </section>
-        <section>
+        <section className="card p-4">
           <h3 className="font-semibold">How you go wrong</h3>
           <p className="mb-3 text-sm text-muted">Number of mistakes and blunders</p>
           {kinds.length ? (
@@ -283,7 +283,7 @@ function ReportView({
       {r.openings.length > 0 && (
         <section>
           <h3 className="mb-3 font-semibold">Openings</h3>
-          <div className="overflow-x-auto rounded-lg border border-line bg-panel">
+          <div className="overflow-x-auto card">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-line text-left text-muted">
@@ -313,7 +313,7 @@ function ReportView({
       {r.worst.length > 0 && (
         <section>
           <h3 className="mb-3 font-semibold">Your costliest moments</h3>
-          <ul className="divide-y divide-line rounded-lg border border-line bg-panel">
+          <ul className="divide-y divide-line card">
             {r.worst.map(({ game, moment }) => (
               <li key={game.id}>
                 <button

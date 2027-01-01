@@ -20,7 +20,7 @@ export function GameList({ games, username, selectedId, onSelect, onLoadOlder, l
     return <p className="text-sm text-muted">{username} has no standard chess games yet.</p>;
   }
   return (
-    <section aria-label={`Games by ${username}`} className="rounded-lg border border-line bg-panel">
+    <section aria-label={`Games by ${username}`} className="card">
       <ul className="max-h-72 lg:max-h-[32rem] divide-y divide-line overflow-y-auto">
         {games.map((game) => {
           const opponent = game.playerColor === "white" ? game.black : game.white;

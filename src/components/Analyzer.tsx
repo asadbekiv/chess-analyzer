@@ -6,7 +6,10 @@ import { assetUrl } from "@/lib/assets";
 import { gameFromPgn } from "@/lib/game";
 import { GameList } from "./GameList";
 import { GameViewer } from "./GameViewer";
+import { Logo } from "./Logo";
 import { ReportPanel } from "./ReportPanel";
+import { ThemeToggle } from "./ThemeToggle";
+import { EXAMPLE_PGN, Welcome } from "./Welcome";
 import type { Moment } from "@/lib/report";
 
 interface Selection {
@@ -76,128 +79,129 @@ export function Analyzer() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
-      <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Chess Analyzer</h1>
-          <p className="text-sm text-muted">Find the moves that cost you your Chess.com games.</p>
-        </div>
-        <form onSubmit={search} className="flex w-full gap-2 sm:w-auto">
-          <input
-            aria-label="Chess.com username"
-            placeholder="Chess.com username"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            autoComplete="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            className="min-w-0 flex-1 rounded-md border border-line bg-panel px-3 py-2 sm:w-64"
-          />
-          <button
-            type="submit"
-            disabled={!username.trim()}
-            className="rounded-md bg-accent px-4 py-2 font-medium text-accent-ink disabled:opacity-50"
-          >
-            Get games
-          </button>
-        </form>
-      </header>
-
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
-        <aside className={`space-y-4 ${selected ? "order-last lg:order-none" : ""}`}>
-          {error && (
-            <p role="alert" className="text-sm text-blunder">
-              {error}
-            </p>
-          )}
-          {loading && !results && (
-            <p role="status" className="text-sm text-muted">
-              Loading games…
-            </p>
-          )}
-          {results && (
-            <GameList
-              games={results.games}
-              username={results.username}
-              selectedId={selected?.game.id}
-              onSelect={(game) => setSelected({ game })}
-              onLoadOlder={
-                results.older.length > 0 ? () => void load(results.username, results) : undefined
-              }
-              loading={loading}
+    <>
+      <header className="bg-bar text-white">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-4 sm:px-6">
+          <h1 className="mr-auto flex items-center gap-2 text-xl font-semibold tracking-tight">
+            <Logo className="size-8" />
+            Chess Analyzer
+          </h1>
+          <form onSubmit={search} className="order-last flex w-full gap-2 md:order-none md:w-auto">
+            <input
+              aria-label="Chess.com username"
+              placeholder="Chess.com username"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              className="min-w-0 flex-1 rounded-md bg-white px-3 py-2 text-[#16211a] placeholder:text-[#566459] focus-visible:outline-white md:w-64"
             />
-          )}
-          <details className="rounded-lg border border-line bg-panel p-3">
-            <summary className="cursor-pointer text-sm font-medium">Paste a game (PGN)</summary>
-            <form onSubmit={openPgn} className="mt-3 space-y-2">
-              <textarea
-                aria-label="PGN text"
-                value={pgn}
-                onChange={(e) => setPgn(e.target.value)}
-                rows={6}
-                placeholder="1. e4 e5 2. Nf3 Nc6 …"
-                className="w-full rounded-md border border-line bg-bg p-2 font-mono text-xs"
+            <button
+              type="submit"
+              className="rounded-md bg-[#f0c14b] px-4 py-2 font-medium text-[#2b2205] hover:bg-[#f6cf6b] focus-visible:outline-white"
+            >
+              Get games
+            </button>
+          </form>
+          <ThemeToggle />
+        </div>
+      </header>
+      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
+          <aside className={`space-y-4 ${selected ? "order-last lg:order-none" : ""}`}>
+            {error && (
+              <p role="alert" className="text-sm text-blunder">
+                {error}
+              </p>
+            )}
+            {loading && !results && (
+              <p role="status" className="text-sm text-muted">
+                Loading games…
+              </p>
+            )}
+            {results && (
+              <GameList
+                games={results.games}
+                username={results.username}
+                selectedId={selected?.game.id}
+                onSelect={(game) => setSelected({ game })}
+                onLoadOlder={
+                  results.older.length > 0 ? () => void load(results.username, results) : undefined
+                }
+                loading={loading}
               />
-              {pgnError && (
-                <p role="alert" className="text-sm text-blunder">
-                  {pgnError}
-                </p>
-              )}
-              <button
-                type="submit"
-                disabled={!pgn.trim()}
-                className="rounded-md border border-line px-3 py-1.5 text-sm font-medium disabled:opacity-50"
-              >
-                Open game
-              </button>
-            </form>
-          </details>
-        </aside>
+            )}
+            <details className="card p-3">
+              <summary className="cursor-pointer text-sm font-medium">Paste a game (PGN)</summary>
+              <form onSubmit={openPgn} className="mt-3 space-y-2">
+                <textarea
+                  aria-label="PGN text"
+                  value={pgn}
+                  onChange={(e) => setPgn(e.target.value)}
+                  rows={6}
+                  placeholder="1. e4 e5 2. Nf3 Nc6 …"
+                  className="w-full rounded-md border border-line bg-bg p-2 font-mono text-xs"
+                />
+                {pgnError && (
+                  <p role="alert" className="text-sm text-blunder">
+                    {pgnError}
+                  </p>
+                )}
+                <button
+                  type="submit"
+                  disabled={!pgn.trim()}
+                  className="rounded-md border border-line px-3 py-1.5 text-sm font-medium disabled:opacity-50"
+                >
+                  Open game
+                </button>
+              </form>
+            </details>
+          </aside>
 
-        <main>
-          {selected && (
-            <>
-              {results && (
+          <main>
+            {selected && (
+              <>
                 <button
                   onClick={() => setSelected(null)}
                   className="mb-4 rounded-md border border-line bg-panel px-3 py-1.5 text-sm font-medium"
                 >
                   ← Back
                 </button>
-              )}
-              <GameViewer
-                key={`${selected.game.id}:${selected.moment?.at ?? ""}`}
-                game={selected.game}
-                moment={selected.moment}
-              />
-            </>
-          )}
-          {/* Stays mounted while a game is open, so a running report carries on. */}
-          {results && results.games.length > 0 && (
-            <div hidden={selected !== null}>
-              <ReportPanel
-                games={results.games}
-                onOpenMoment={(game, moment) => setSelected({ game, moment })}
-              />
-            </div>
-          )}
-          {!selected && !results && (
-            <div className="rounded-lg border border-dashed border-line px-6 py-20 text-center text-muted">
-              Enter your Chess.com username, or paste a PGN from Lichess or anywhere else.
-            </div>
-          )}
-        </main>
-      </div>
+                <GameViewer
+                  key={`${selected.game.id}:${selected.moment?.at ?? ""}`}
+                  game={selected.game}
+                  moment={selected.moment}
+                />
+              </>
+            )}
+            {/* Stays mounted while a game is open, so a running report carries on. */}
+            {results && results.games.length > 0 && (
+              <div hidden={selected !== null}>
+                <ReportPanel
+                  games={results.games}
+                  onOpenMoment={(game, moment) => setSelected({ game, moment })}
+                />
+              </div>
+            )}
+            {!selected && !results && (
+              <Welcome onExample={() => setSelected({ game: gameFromPgn(EXAMPLE_PGN) })} />
+            )}
+          </main>
+        </div>
 
-      <footer className="mt-10 text-xs text-muted">
-        Analysis by{" "}
-        <a className="underline" href="https://github.com/nmrugg/stockfish.js">
-          Stockfish.js
-        </a>{" "}
-        (<a className="underline" href={assetUrl("/engine/Copying.txt")}>GPL-3.0</a>), running on your
-        device. Not
-        affiliated with Chess.com.
-      </footer>
-    </div>
+        <footer className="mt-10 text-xs text-muted">
+          Analysis by{" "}
+          <a className="underline" href="https://github.com/nmrugg/stockfish.js">
+            Stockfish.js
+          </a>{" "}
+          (
+          <a className="underline" href={assetUrl("/engine/Copying.txt")}>
+            GPL-3.0
+          </a>
+          ), running on your device. Not affiliated with Chess.com.
+        </footer>
+      </div>
+    </>
   );
 }

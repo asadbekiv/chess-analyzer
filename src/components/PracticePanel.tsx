@@ -14,6 +14,7 @@ import {
 } from "@/lib/practice";
 import type { ErrorKind, Moment } from "@/lib/report";
 import type { GameSummary } from "@/lib/chesscom";
+import { BOARD_COLORS } from "@/lib/board";
 import { playMoveSound } from "@/lib/sound";
 import { MOVE_STYLE, MoveBadge } from "./MoveBadge";
 import { SoundToggle } from "./SoundToggle";
@@ -107,7 +108,7 @@ export function PracticePanel({ puzzles, onExit, onOpenMoment }: Props) {
           onOpenMoment={onOpenMoment}
         />
       ) : (
-        <div className="rounded-lg border border-line bg-panel px-6 py-16 text-center">
+        <div className="card px-6 py-16 text-center">
           <h2 className="text-lg font-semibold">All solved</h2>
           <p className="mt-1 text-sm text-muted">
             You found a good move in every one of these positions. Run a report on more games for new
@@ -223,8 +224,7 @@ function PuzzleView({ puzzle, check, onSolved, onNext, onOpenMoment }: PuzzlePro
               status === "revealed"
                 ? [{ startSquare: from, endSquare: to, color: MOVE_STYLE.best.color }]
                 : [],
-            darkSquareStyle: { backgroundColor: "#6f9379" },
-            lightSquareStyle: { backgroundColor: "#eaeede" },
+            ...BOARD_COLORS,
           }}
         />
       </div>

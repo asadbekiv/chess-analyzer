@@ -1,29 +1,34 @@
 @import "tailwindcss";
 
+/* layout.tsx sets data-theme before the page is first drawn. */
 :root {
-  --bg: #f3f5f1;
+  color-scheme: light;
+  --bg: #edf1ec;
   --panel: #ffffff;
-  --line: #d9dfd5;
-  --ink: #1b241d;
-  --muted: #5b685e;
-  --accent: #2f6b46;
+  --line: #d3dcd3;
+  --ink: #16211a;
+  --muted: #566459;
+  --accent: #26704a;
   --accent-ink: #ffffff;
-  --good: #2c7a4b;
+  --good: #26704a;
   --blunder: #b3261e;
+  --bar: #173d2a;
+  --shadow: 0 1px 2px rgb(22 33 26 / 0.06), 0 4px 14px rgb(22 33 26 / 0.05);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #141a16;
-    --panel: #1c241f;
-    --line: #313d35;
-    --ink: #e8eee9;
-    --muted: #9daba1;
-    --accent: #7cc496;
-    --accent-ink: #10180f;
-    --good: #7cc496;
-    --blunder: #ff8a80;
-  }
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #101613;
+  --panel: #19211d;
+  --line: #2d3a33;
+  --ink: #e9f0eb;
+  --muted: #9caea3;
+  --accent: #74c997;
+  --accent-ink: #0c1a12;
+  --good: #74c997;
+  --blunder: #ff8a80;
+  --bar: #12291d;
+  --shadow: none;
 }
 
 @theme inline {
@@ -36,12 +41,17 @@
   --color-accent-ink: var(--accent-ink);
   --color-good: var(--good);
   --color-blunder: var(--blunder);
+  --color-bar: var(--bar);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-:root {
-  color-scheme: light dark;
+/* A raised surface that groups related content. */
+@utility card {
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--panel);
+  box-shadow: var(--shadow);
 }
 
 body {

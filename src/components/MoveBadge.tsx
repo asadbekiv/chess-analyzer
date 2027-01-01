@@ -1,3 +1,4 @@
+import type { Color } from "@/lib/chesscom";
 import type { MoveClass } from "@/lib/classify";
 
 /** `many` is the heading used when counting them. */
@@ -25,5 +26,26 @@ export function MoveBadge({ type, className = "" }: { type: MoveClass; className
       {sign}
       {"\uFE0E"}
     </span>
+  );
+}
+
+/** The move's sign, on the corner of the square it went to. */
+export function BoardBadge({ square, type, orientation }: { square: string; type: MoveClass; orientation: Color }) {
+  const file = square.charCodeAt(0) - 97;
+  const rank = Number(square[1]) - 1;
+  const column = orientation === "white" ? file : 7 - file;
+  const row = orientation === "white" ? 7 - rank : rank;
+  return (
+    <div
+      className="pointer-events-none absolute z-10"
+      // Kept inside the board on the top row and right-hand column.
+      style={{
+        left: `${Math.min((column + 1) * 12.5, 97.5)}%`,
+        top: `${Math.max(row * 12.5, 2.5)}%`,
+        transform: "translate(-50%, -50%)",
+      }}
+    >
+      <MoveBadge type={type} className="size-6 text-xs shadow ring-2 ring-white sm:size-7 sm:text-sm" />
+    </div>
   );
 }
