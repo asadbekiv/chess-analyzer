@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Generated: the Stockfish build copied by scripts/copy-engine.mjs.
+    "public/engine/**",
   ]),
 ]);
 
