@@ -13,6 +13,7 @@ import { BoardBadge, MOVE_STYLE, MoveBadge } from "./MoveBadge";
 import { BOARD_COLORS } from "@/lib/board";
 import { playMoveSound } from "@/lib/sound";
 import { MoveList } from "./MoveList";
+import { SoundPicker } from "./SoundPicker";
 import { SoundToggle } from "./SoundToggle";
 
 /** Strong enough to catch club-level mistakes, quick enough for a whole game. */
@@ -73,7 +74,7 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
   useEffect(() => {
     if (heard.current === at) return;
     heard.current = at;
-    void playMoveSound(at > 0 ? plies[at - 1].san : "");
+    playMoveSound(at > 0 ? plies[at - 1].san : "");
   }, [at, plies]);
 
   const moves = useMemo(
@@ -201,6 +202,7 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
             </button>
           ))}
         </div>
+        <SoundPicker />
       </div>
 
       <div className="space-y-4">

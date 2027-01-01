@@ -1,34 +1,57 @@
 import { useSyncExternalStore } from "react";
 import { assetUrl } from "./assets";
 
-// Recorded wood sounds by Kenney (https://kenney.nl), CC0 public domain.
-type SoundName = "move" | "capture";
+/**
+ * Sound sets by Enigmahack from Lichess (github.com/lichess-org/lila), licensed
+ * AGPL-3.0-or-later. Lichess's other sets, its default included, aren't free.
+ */
+export const SOUND_SETS = [
+  { id: "sfx", name: "Click (SFX)" },
+  { id: "piano", name: "Piano" },
+  { id: "nes", name: "Retro game (NES)" },
+  { id: "futuristic", name: "Futuristic" },
+] as const;
+export type SoundSet = (typeof SOUND_SETS)[number]["id"];
+
+interface SoundSettings {
+  enabled: boolean;
+  set: SoundSet;
+}
+
 const VOLUME = 0.5;
 /** A sound that would come later than this is skipped rather than played late. */
 const MAX_DELAY_MS = 500;
+const ENABLED_KEY = "chess-analyzer:v1:sound";
+const SET_KEY = "chess-analyzer:v1:sound-set";
+const DEFAULTS: SoundSettings = { enabled: true, set: "sfx" };
 
-const STORAGE_KEY = "chess-analyzer:v1:sound";
 const listeners = new Set<() => void>();
-let enabled: boolean | undefined;
+let settings: SoundSettings | undefined;
 let context: AudioContext | undefined;
-let files: Record<SoundName, Promise<ArrayBuffer>> | undefined;
-const decoded: Partial<Record<SoundName, Promise<AudioBuffer>>> = {};
+const files = new Map<string, Promise<ArrayBuffer>>();
+const decoded = new Map<string, Promise<AudioBuffer>>();
 
-function isEnabled(): boolean {
-  if (enabled === undefined) {
+function getSettings(): SoundSettings {
+  if (!settings) {
+    settings = DEFAULTS;
     try {
-      enabled = localStorage.getItem(STORAGE_KEY) !== "off";
+      const saved = localStorage.getItem(SET_KEY);
+      settings = {
+        enabled: localStorage.getItem(ENABLED_KEY) !== "off",
+        set: SOUND_SETS.find((s) => s.id === saved)?.id ?? DEFAULTS.set,
+      };
     } catch {
-      enabled = true;
+      // Storage is blocked; keep the defaults.
     }
   }
-  return enabled;
+  return settings;
 }
 
-function setEnabled(on: boolean) {
-  enabled = on;
+function changeSettings(change: Partial<SoundSettings>) {
+  settings = { ...getSettings(), ...change };
   try {
-    localStorage.setItem(STORAGE_KEY, on ? "on" : "off");
+    localStorage.setItem(ENABLED_KEY, settings.enabled ? "on" : "off");
+    localStorage.setItem(SET_KEY, settings.set);
   } catch {
     // Storage is blocked; the choice lasts until the page is closed.
   }
@@ -40,47 +63,62 @@ function subscribe(notify: () => void) {
   return () => listeners.delete(notify);
 }
 
-/** Whether sound is on, and a function to change it. Shared by the whole page. */
-export function useSoundEnabled(): [boolean, (on: boolean) => void] {
-  return [useSyncExternalStore(subscribe, isEnabled, () => true), setEnabled];
+/** The sound settings, and a function to change them. Shared by the whole page. */
+export function useSoundSettings(): [SoundSettings, (change: Partial<SoundSettings>) => void] {
+  return [useSyncExternalStore(subscribe, getSettings, () => DEFAULTS), changeSettings];
 }
 
-/** Downloaded early, but only decoded once playing is allowed. */
-function download(name: string): Promise<ArrayBuffer> {
-  return fetch(assetUrl(`/sounds/${name}.mp3`)).then((res) => {
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return res.arrayBuffer();
-  });
+function download(path: string): Promise<ArrayBuffer> {
+  let file = files.get(path);
+  if (!file) {
+    file = fetch(assetUrl(`/sounds/${path}.mp3`)).then((res) => {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.arrayBuffer();
+    });
+    files.set(path, file);
+  }
+  return file;
 }
 
-/** Fetches the sounds ahead of time, so the first move isn't late. */
-export function preloadSounds() {
-  files ??= { move: download("move"), capture: download("capture") };
+/** Fetches a set ahead of time, so the first move isn't late. */
+export function preloadSounds(set: SoundSet) {
   // A failed download only means silence.
-  Object.values(files).forEach((file) => file.catch(() => {}));
-  return files;
+  for (const name of ["move", "capture"]) download(`${set}/${name}`).catch(() => {});
 }
 
-/** Plays a move's sound if sound is on. Call it in response to a click or key. */
-export async function playMoveSound(san: string) {
-  if (!isEnabled()) return;
-  const name: SoundName = san.includes("x") ? "capture" : "move";
+async function play(path: string, delaySeconds: number, maxWaitMs: number) {
   const asked = performance.now();
   try {
     const ctx = (context ??= new AudioContext());
     // Browsers suspend audio until the first interaction, and sometimes later.
     if (ctx.state !== "running") void ctx.resume().catch(() => {});
-    // Decoding empties the buffer it's given, so it happens once, on a copy.
-    decoded[name] ??= preloadSounds()[name].then((file) => ctx.decodeAudioData(file.slice(0)));
-    const buffer = await decoded[name];
-    if (performance.now() - asked > MAX_DELAY_MS) return;
+    let sound = decoded.get(path);
+    if (!sound) {
+      // Decoding empties the buffer it's given, so it gets a copy.
+      sound = download(path).then((file) => ctx.decodeAudioData(file.slice(0)));
+      decoded.set(path, sound);
+    }
+    const buffer = await sound;
+    if (performance.now() - asked > maxWaitMs) return;
     const source = ctx.createBufferSource();
     const gain = ctx.createGain();
     source.buffer = buffer;
     gain.gain.value = VOLUME;
     source.connect(gain).connect(ctx.destination);
-    source.start();
+    source.start(ctx.currentTime + delaySeconds);
   } catch {
     // No audio on this device; the board works the same without it.
   }
+}
+
+/** Plays a move's sound if sound is on. Call it in response to a click or key. */
+export function playMoveSound(san: string) {
+  const { enabled, set } = getSettings();
+  if (enabled) void play(`${set}/${san.includes("x") ? "capture" : "move"}`, 0, MAX_DELAY_MS);
+}
+
+/** Plays a move and then a capture, to show what a set sounds like. */
+export function previewSounds(set: SoundSet) {
+  void play(`${set}/move`, 0, 5000);
+  void play(`${set}/capture`, 0.6, 5000);
 }
