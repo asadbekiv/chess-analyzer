@@ -1,6 +1,24 @@
+import type { CSSProperties } from "react";
+
+const DARK = "#64906f";
+const LIGHT = "#ecf0e0";
+
+/** Small enough to stay clear of the pieces on a phone. */
+const label: CSSProperties = {
+  position: "absolute",
+  fontSize: "clamp(8px, 2.2vw, 12px)",
+  lineHeight: 1,
+  fontWeight: 600,
+  userSelect: "none",
+};
+
 /** The same board everywhere, in both themes. */
 export const BOARD_COLORS = {
-  darkSquareStyle: { backgroundColor: "#64906f" },
-  lightSquareStyle: { backgroundColor: "#ecf0e0" },
-  boardStyle: { borderRadius: "0.5rem", overflow: "hidden" },
+  darkSquareStyle: { backgroundColor: DARK },
+  lightSquareStyle: { backgroundColor: LIGHT },
+  darkSquareNotationStyle: { color: LIGHT },
+  lightSquareNotationStyle: { color: "#4a7355" },
+  alphaNotationStyle: { ...label, bottom: 2, right: 2 },
+  numericNotationStyle: { ...label, top: 2, left: 2 },
+  boardStyle: { borderRadius: "var(--board-radius)", overflow: "hidden" },
 };

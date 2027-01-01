@@ -51,7 +51,7 @@ export function Welcome({ onExample }: { onExample: () => void }) {
           Free, with no account. Everything is analyzed on your own device.
         </p>
       </div>
-      <div aria-hidden inert className="relative mx-auto w-full max-w-88">
+      <div aria-hidden inert className="board relative mx-auto w-full max-w-88">
         <Chessboard
           options={{
             id: "welcome",

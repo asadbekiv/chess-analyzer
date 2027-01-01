@@ -2,7 +2,8 @@
 
 /* layout.tsx sets data-theme before the page is first drawn. */
 :root {
-  color-scheme: light;
+  /* "only" stops phone browsers from recoloring the page, and the board with it. */
+  color-scheme: only light;
   --bg: #edf1ec;
   --panel: #ffffff;
   --line: #d3dcd3;
@@ -17,7 +18,7 @@
 }
 
 [data-theme="dark"] {
-  color-scheme: dark;
+  color-scheme: only dark;
   --bg: #101613;
   --panel: #19211d;
   --line: #2d3a33;
@@ -54,6 +55,26 @@
   box-shadow: var(--shadow);
 }
 
+/* A board as wide as the screen on phones, where every pixel helps. */
+.board {
+  --board-radius: 0.5rem;
+}
+@media (width < 40rem) {
+  .board-wide {
+    --board-radius: 0;
+    margin-inline: -1rem;
+  }
+}
+
+/* iPhones zoom the whole page in when a smaller field is tapped. */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: 1rem !important;
+  }
+}
+
 body {
   background: var(--bg);
   color: var(--ink);
@@ -62,6 +83,11 @@ body {
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+button {
+  /* No zooming when a button is tapped quickly, as when stepping through moves. */
+  touch-action: manipulation;
 }
 
 button:not(:disabled) {

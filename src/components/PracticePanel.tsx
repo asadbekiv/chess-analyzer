@@ -201,26 +201,28 @@ function PuzzleView({ puzzle, check, onSolved, onNext, onOpenMoment }: PuzzlePro
   return (
     <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,36rem)_minmax(0,1fr)]">
       <div className="mx-auto w-full max-w-xl">
-        <Chessboard
-          options={{
-            id: "practice",
-            position: showAttempt ? attempt.after : fen,
-            boardOrientation: ply.color === "w" ? "white" : "black",
-            allowDrawingArrows: false,
-            allowDragging: canMove,
-            animationDurationInMs: 150,
-            canDragPiece: ({ piece }) => piece.pieceType.startsWith(ply.color),
-            onPieceDrop: ({ sourceSquare, targetSquare }) =>
-              targetSquare !== null && play(sourceSquare, targetSquare),
-            onSquareClick: ({ piece, square }) => clickSquare(square, piece?.pieceType),
-            squareStyles: styles,
-            arrows:
-              status === "revealed"
-                ? [{ startSquare: from, endSquare: to, color: MOVE_STYLE.best.color }]
-                : [],
-            ...BOARD_COLORS,
-          }}
-        />
+        <div className="board board-wide">
+          <Chessboard
+            options={{
+              id: "practice",
+              position: showAttempt ? attempt.after : fen,
+              boardOrientation: ply.color === "w" ? "white" : "black",
+              allowDrawingArrows: false,
+              allowDragging: canMove,
+              animationDurationInMs: 150,
+              canDragPiece: ({ piece }) => piece.pieceType.startsWith(ply.color),
+              onPieceDrop: ({ sourceSquare, targetSquare }) =>
+                targetSquare !== null && play(sourceSquare, targetSquare),
+              onSquareClick: ({ piece, square }) => clickSquare(square, piece?.pieceType),
+              squareStyles: styles,
+              arrows:
+                status === "revealed"
+                  ? [{ startSquare: from, endSquare: to, color: MOVE_STYLE.best.color }]
+                  : [],
+              ...BOARD_COLORS,
+            }}
+          />
+        </div>
       </div>
 
       <div className="space-y-4">

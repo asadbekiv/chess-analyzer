@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { rememberAccount } from "@/lib/accounts";
 import { fetchArchives, fetchMonth, type GameSummary } from "@/lib/chesscom";
 import { assetUrl } from "@/lib/assets";
@@ -35,6 +35,14 @@ export function Analyzer() {
   const [pgn, setPgn] = useState("");
   const [pgnError, setPgnError] = useState<string | null>(null);
   const request = useRef<AbortController | null>(null);
+  const main = useRef<HTMLElement>(null);
+
+  // A game picked far down a list would otherwise open out of sight above.
+  useEffect(() => {
+    if (selected && main.current && main.current.getBoundingClientRect().top < 0) {
+      main.current.scrollIntoView();
+    }
+  }, [selected]);
 
   /** Loads months until one has games, adding them to `base`. */
   async function load(name: string, base: Results | null) {
@@ -145,7 +153,7 @@ export function Analyzer() {
             </details>
           </aside>
 
-          <main>
+          <main ref={main} className="scroll-mt-4">
             {selected && (
               <>
                 <button

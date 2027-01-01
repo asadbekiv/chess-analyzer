@@ -40,7 +40,7 @@ export function BoardBadge({ square, type, orientation }: { square: string; type
       className="pointer-events-none absolute z-10"
       // Kept inside the board on the top row and right-hand column.
       style={{
-        left: `${Math.min((column + 1) * 12.5, 97.5)}%`,
+        left: `min(${(column + 1) * 12.5}%, 100% - 16px)`,
         top: `${Math.max(row * 12.5, 2.5)}%`,
         transform: "translate(-50%, -50%)",
       }}

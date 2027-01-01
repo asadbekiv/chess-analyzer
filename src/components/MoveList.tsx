@@ -42,12 +42,12 @@ export function MoveList({ plies, moves, at, onSelect }: Props) {
         return (
           <div key={i} className="contents">
             {(ply.color === "w" || i === 0) && (
-              <span className="col-start-1 px-2 py-1 text-muted tabular-nums">{moveNumber(ply)}.</span>
+              <span className="col-start-1 px-2 py-2 text-muted sm:py-1 tabular-nums">{moveNumber(ply)}.</span>
             )}
             <button
               onClick={() => onSelect(i + 1)}
               aria-current={active || undefined}
-              className={`flex items-center gap-2 rounded px-2 py-1 text-left font-medium ${ply.color === "b" ? "col-start-3" : "col-start-2"} ${active ? "bg-accent text-accent-ink" : "hover:bg-bg"}`}
+              className={`flex items-center gap-2 rounded px-2 py-2 text-left sm:py-1 font-medium ${ply.color === "b" ? "col-start-3" : "col-start-2"} ${active ? "bg-accent text-accent-ink" : "hover:bg-bg"}`}
             >
               {type && <MoveBadge type={type} className="size-5 text-[0.65rem]" />}
               {ply.san}

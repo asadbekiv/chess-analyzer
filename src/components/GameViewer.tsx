@@ -151,10 +151,10 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
   }
 
   const nav = [
-    { label: "First move", icon: "⏮", to: 0 },
-    { label: "Previous move", icon: "◀", to: at - 1 },
-    { label: "Next move", icon: "▶", to: at + 1 },
-    { label: "Last move", icon: "⏭", to: plies.length },
+    { label: "First move", icon: "M6 5v14M19 5v14L9 12z", to: 0 },
+    { label: "Previous move", icon: "M17 5v14L7 12z", to: at - 1 },
+    { label: "Next move", icon: "M7 5v14l10-7z", to: at + 1 },
+    { label: "Last move", icon: "M18 5v14M5 5v14l10-7z", to: plies.length },
   ];
   const top: Color = orientation === "white" ? "black" : "white";
 
@@ -185,9 +185,9 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
             <SoundToggle />
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row">
           <EvalBar evaluation={current} orientation={orientation} />
-          <div className="relative min-w-0 flex-1">
+          <div className="board board-wide relative min-w-0 sm:flex-1">
             <Chessboard
               options={{
                 id: "replay",
@@ -212,10 +212,20 @@ function Viewer({ game, moment, parsed }: Props & { parsed: ParsedGame }) {
               aria-label={label}
               onClick={() => setAt(to)}
               disabled={to < 0 || to > plies.length || to === at}
-              className="flex-1 rounded-md border border-line bg-panel py-2 disabled:opacity-40"
+              className="flex-1 rounded-md border border-line bg-panel py-3 disabled:opacity-40"
             >
-              {icon}
-              {"\uFE0E"}
+              <svg
+                aria-hidden
+                viewBox="0 0 24 24"
+                className="mx-auto size-5"
+                fill="currentColor"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d={icon} />
+              </svg>
             </button>
           ))}
         </div>
@@ -300,18 +310,27 @@ function PlayerName({ game, color }: { game: GameSummary; color: Color }) {
   );
 }
 
+/** Lies above the board on phones and stands beside it on larger screens. */
 function EvalBar({ evaluation, orientation }: { evaluation?: Evaluation; orientation: Color }) {
   const white = evaluation ? winPercent(evaluation.score) : 50;
   const label = evaluation ? formatScore(evaluation.score) : "";
+  const direction =
+    orientation === "white" ? "flex-row sm:flex-col-reverse" : "flex-row-reverse sm:flex-col";
   return (
-    <div className="flex w-9 flex-col items-center gap-1">
+    <div className="flex items-center gap-2 sm:w-9 sm:flex-col sm:gap-1">
       <div
         aria-hidden
-        className={`flex w-4 flex-1 overflow-hidden rounded-sm border border-line bg-[#26302a] ${orientation === "white" ? "flex-col-reverse" : "flex-col"} ${evaluation ? "" : "opacity-30"}`}
+        className={`flex h-3 flex-1 overflow-hidden rounded-sm border border-line bg-[#26302a] sm:h-auto sm:w-4 ${direction} ${evaluation ? "" : "opacity-30"}`}
       >
-        <div className="w-full bg-[#f6f7f2] transition-[height]" style={{ height: `${white}%` }} />
+        <div
+          className="h-full w-(--white) bg-[#f6f7f2] transition-[width,height] sm:h-(--white) sm:w-full"
+          style={{ "--white": `${white}%` } as React.CSSProperties}
+        />
       </div>
-      <span aria-label={label ? `Evaluation ${label}` : undefined} className="h-4 font-mono text-xs">
+      <span
+        aria-label={label ? `Evaluation ${label}` : undefined}
+        className="h-4 min-w-9 text-right font-mono text-xs sm:text-center"
+      >
         {label}
       </span>
     </div>
