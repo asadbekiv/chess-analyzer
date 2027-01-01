@@ -4,6 +4,7 @@ import type { Color, GameSummary } from "./chesscom";
 import { runOnEngines, type Engine, type Evaluation } from "./engine";
 import { explainMove } from "./explain";
 import { PIECE_VALUE } from "./material";
+import { gameRating } from "./rating";
 import { parsePgn, uciToSan, type Ply } from "./game";
 
 /** Shallower than a single-game review, since a report covers many games. */
@@ -202,8 +203,17 @@ export interface OpeningRow extends Results {
   accuracy: number;
 }
 
+export interface GameRow {
+  game: GameSummary;
+  accuracy: number;
+  /** Estimated rating the player performed at; absent for very short games. */
+  rating?: number;
+}
+
 export interface Report extends Results {
   accuracy: number;
+  /** Every game, newest first. */
+  rows: GameRow[];
   overall: Tally;
   phases: Record<Phase, Tally>;
   lowTime: Tally;
@@ -245,6 +255,7 @@ export function buildReport(analyzed: AnalyzedGame[]): Report {
   const report: Report = {
     ...noResults(),
     accuracy: 0,
+    rows: [],
     overall: noMoves(),
     phases: { opening: noMoves(), middlegame: noMoves(), endgame: noMoves() },
     lowTime: noMoves(),
@@ -262,6 +273,9 @@ export function buildReport(analyzed: AnalyzedGame[]): Report {
     countResult(report, game);
     countResult(report.byColor[color], game);
     report.accuracy += findings.accuracy / analyzed.length;
+    const moves = PHASES.reduce((sum, p) => sum + findings.phases[p].moves, 0);
+    const rating = gameRating(findings.accuracy, moves, game[color].rating);
+    report.rows.push({ game, accuracy: findings.accuracy, rating });
     if (game.result === "timeout") report.lostOnTime++;
     for (const phase of PHASES) {
       addTally(report.phases[phase], findings.phases[phase]);
@@ -288,6 +302,7 @@ export function buildReport(analyzed: AnalyzedGame[]): Report {
       report.worst.push({ game, moment });
     }
   }
+  report.rows.sort((a, b) => Number(b.game.endedAt ?? 0) - Number(a.game.endedAt ?? 0));
   report.openings = [...openings.values()].sort((a, b) => b.games - a.games);
   report.worst = report.worst.sort((a, b) => b.moment.loss - a.moment.loss).slice(0, 5);
   return report;

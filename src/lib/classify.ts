@@ -50,7 +50,7 @@ export function classifyMove(
 
   const { loss, accuracy, judgement } = reviewMove(ply, before, after);
   const as = (c: MoveClass): ClassifiedMove => ({ class: c, accuracy });
-  if (i < bookLength) return { class: "book", accuracy: 100 };
+  if (i < bookLength) return as("book");
 
   /** Chances of the player who moved. */
   const chances = (e: Evaluation["score"]) =>

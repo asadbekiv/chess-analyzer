@@ -30,10 +30,11 @@ const ENOUGH_GAMES = 10;
 
 interface Props {
   games: GameSummary[];
-  onOpenMoment: (game: GameSummary, moment: Moment) => void;
+  /** Opens a game, at the given mistake if there is one. */
+  onOpenGame: (game: GameSummary, moment?: Moment) => void;
 }
 
-export function ReportPanel({ games, onOpenMoment }: Props) {
+export function ReportPanel({ games, onOpenGame }: Props) {
   const [timeClass, setTimeClass] = useState("all");
   const [limit, setLimit] = useState(20);
   const [total, setTotal] = useState(0);
@@ -79,7 +80,7 @@ export function ReportPanel({ games, onOpenMoment }: Props) {
       <PracticePanel
         puzzles={puzzles}
         onExit={() => setPracticing(false)}
-        onOpenMoment={onOpenMoment}
+        onOpenMoment={onOpenGame}
       />
     );
   }
@@ -181,7 +182,7 @@ export function ReportPanel({ games, onOpenMoment }: Props) {
           </button>
         </section>
       )}
-      {report && <ReportView report={report} running={running} onOpenMoment={onOpenMoment} />}
+      {report && <ReportView report={report} running={running} onOpenGame={onOpenGame} />}
     </div>
   );
 }
@@ -189,11 +190,11 @@ export function ReportPanel({ games, onOpenMoment }: Props) {
 function ReportView({
   report: r,
   running,
-  onOpenMoment,
+  onOpenGame,
 }: {
   report: Report;
   running: boolean;
-  onOpenMoment: Props["onOpenMoment"];
+  onOpenGame: Props["onOpenGame"];
 }) {
   const advice = buildAdvice(r);
   const maxPhase = Math.max(...PHASES.map((p) => errorRate(r.phases[p])));
@@ -310,6 +311,44 @@ function ReportView({
         </section>
       )}
 
+      <section>
+        <h3 className="font-semibold">Game by game</h3>
+        <p className="mb-3 text-sm text-muted">
+          Game rating estimates the level you played at, from your rating and your accuracy.
+        </p>
+        <div className="card max-h-96 overflow-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-line text-left text-muted">
+                <th scope="col" className="px-3 py-2 font-normal">Opponent</th>
+                <th scope="col" className="px-3 py-2 font-normal">Result</th>
+                <th scope="col" className="px-3 py-2 text-right font-normal">Accuracy</th>
+                <th scope="col" className="px-3 py-2 text-right font-normal">Game rating</th>
+              </tr>
+            </thead>
+            <tbody className="tabular-nums">
+              {r.rows.map(({ game, accuracy, rating }) => (
+                <tr key={game.id}>
+                  <th scope="row" className="max-w-32 px-3 py-1.5 text-left font-medium">
+                    <button
+                      onClick={() => onOpenGame(game)}
+                      className="block max-w-full truncate underline decoration-line underline-offset-4 hover:decoration-ink"
+                    >
+                      {game.playerColor === "white" ? game.black.name : game.white.name}
+                    </button>
+                  </th>
+                  <td className="px-3 py-1.5">
+                    {game.outcome === "win" ? "Won" : game.outcome === "draw" ? "Drew" : "Lost"}
+                  </td>
+                  <td className="px-3 py-1.5 text-right">{Math.round(accuracy)}%</td>
+                  <td className="px-3 py-1.5 text-right font-semibold">{rating ?? "–"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
       {r.worst.length > 0 && (
         <section>
           <h3 className="mb-3 font-semibold">Your costliest moments</h3>
@@ -317,7 +356,7 @@ function ReportView({
             {r.worst.map(({ game, moment }) => (
               <li key={game.id}>
                 <button
-                  onClick={() => onOpenMoment(game, moment)}
+                  onClick={() => onOpenGame(game, moment)}
                   className="flex w-full flex-wrap justify-between gap-x-4 px-3 py-2 text-left text-sm -outline-offset-2 hover:bg-bg"
                 >
                   <span>
