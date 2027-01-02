@@ -198,7 +198,6 @@ export function Analyzer() {
                     {statusOf(mine)}
                   </div>
                 }
-                onLookUp={() => show("games")}
                 onExample={() => open(exampleGame())}
               />
             ))}
