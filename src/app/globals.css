@@ -16,6 +16,7 @@
   /* The accent where it's drawn or written on the page itself. */
   --mark: #ffd84d;
   --blunder: #ff8a80;
+  --win: #7fb2ff;
   --soft: #55514a;
 }
 
@@ -29,6 +30,7 @@
   --muted: #5f5b55;
   --mark: #34322e;
   --blunder: #b3261e;
+  --win: #1a5cb8;
   --soft: #d3d0ca;
 }
 
@@ -43,6 +45,7 @@
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
   --color-blunder: var(--blunder);
+  --color-win: var(--win);
   --color-soft: var(--soft);
   --font-sans: var(--font-inter);
   --font-mono: var(--font-geist-mono);

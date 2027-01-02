@@ -233,6 +233,7 @@ export function Analyzer() {
               {status}
               {results && (
                 <GameList
+                  key={results.username}
                   games={results.games}
                   username={results.username}
                   onSelect={(game) => open(game)}

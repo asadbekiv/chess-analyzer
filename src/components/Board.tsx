@@ -8,6 +8,8 @@ import type { Color } from "@/lib/chesscom";
 const DARK = "#739552";
 const LIGHT = "#ebecd0";
 const LIGHT_SQUARE_LABEL = "#557038";
+/** Smaller boards go without the letters and numbers at their edges. */
+const MIN_LABELED_SIZE = 200;
 /** Shows the better move. Blue, because green gets lost on the green squares. */
 export const ARROW_COLOR = "#1565d8";
 
@@ -62,6 +64,69 @@ function Squares({ orientation, highlights }: Pick<Props, "orientation" | "highl
   );
 }
 
+/** A position to look at, without moves. Fills the width it's given. */
+export function StaticBoard({
+  fen,
+  orientation,
+  highlights,
+}: Pick<Props, "orientation" | "highlights"> & { fen: string }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const ready = useSprite();
+  useLayoutEffect(() => {
+    const element = canvas.current;
+    if (!element) return;
+    const draw = () => {
+      drawSquares(element, orientation, highlights);
+      if (ready) drawPieces(element, fen, orientation);
+    };
+    draw();
+    const observer = new ResizeObserver(draw);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [fen, orientation, highlights, ready]);
+  return (
+    <canvas
+      ref={canvas}
+      role="img"
+      aria-label="Final position"
+      className="block aspect-square w-full"
+    />
+  );
+}
+
+function drawPieces(canvas: HTMLCanvasElement, fen: string, orientation: Color) {
+  const ctx = canvas.getContext("2d");
+  if (!ctx || !sprite) return;
+  ctx.imageSmoothingQuality = "high";
+  const square = canvas.width / 8;
+  fen
+    .split(" ")[0]
+    .split("/")
+    .forEach((rank, y) => {
+      let x = 0;
+      for (const char of rank) {
+        const piece = SPRITE_ORDER.indexOf(char.toUpperCase());
+        if (piece < 0) {
+          x += Number(char);
+          continue;
+        }
+        const [column, row] = orientation === "white" ? [x, y] : [7 - x, 7 - y];
+        ctx.drawImage(
+          sprite!,
+          piece * PIECE_SIZE,
+          char === char.toUpperCase() ? 0 : PIECE_SIZE,
+          PIECE_SIZE,
+          PIECE_SIZE,
+          column * square,
+          row * square,
+          square,
+          square,
+        );
+        x++;
+      }
+    });
+}
+
 function drawSquares(
   canvas: HTMLCanvasElement,
   orientation: Color,
@@ -94,6 +159,7 @@ function drawSquares(
         ctx.fillStyle = color;
         ctx.fillRect(x, y, right - x, bottom - y);
       }
+      if (size < MIN_LABELED_SIZE) continue;
       ctx.fillStyle = isLight ? LIGHT_SQUARE_LABEL : LIGHT;
       if (column === 0) {
         ctx.textAlign = "left";
@@ -134,14 +200,19 @@ function subscribe(notify: () => void) {
   return () => waiting.delete(notify);
 }
 
-function Piece({ type }: { type: string }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const ready = useSyncExternalStore(
+/** Loads the pieces' picture, and tells when it's there. */
+function useSprite(): boolean {
+  useEffect(loadSprite, []);
+  return useSyncExternalStore(
     subscribe,
     () => spriteReady,
     () => false,
   );
-  useEffect(loadSprite, []);
+}
+
+function Piece({ type }: { type: string }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const ready = useSprite();
   useLayoutEffect(() => {
     const ctx = canvas.current?.getContext("2d");
     if (!ctx || !sprite) return;

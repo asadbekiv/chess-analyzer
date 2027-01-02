@@ -53,10 +53,10 @@ export function AccountHome(props: Props) {
         {status}
         {results && (
           <GameList
-            games={results.games.slice(0, NEWEST)}
+            games={results.games}
+            newest={NEWEST}
             username={results.username}
             onSelect={onOpenGame}
-            loading={false}
           />
         )}
       </section>

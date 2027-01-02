@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { fetchAvatar } from "@/lib/chesscom";
+import { useNearScreen } from "@/lib/use-near-screen";
 
 interface Props {
   name: string;
@@ -17,33 +18,24 @@ interface Props {
 export function Avatar({ name, account, className = "" }: Props) {
   const [src, setSrc] = useState<string>();
   const box = useRef<HTMLSpanElement>(null);
+  const near = useNearScreen(box);
 
   useEffect(() => {
-    const element = box.current;
-    if (!account || !element) return;
+    if (!account || !near) return;
     let current = true;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((e) => e.isIntersecting)) return;
-        observer.disconnect();
-        void fetchAvatar(account).then((url) => {
-          if (current) setSrc(url);
-        });
-      },
-      { rootMargin: "150px" },
-    );
-    observer.observe(element);
+    void fetchAvatar(account).then((url) => {
+      if (current) setSrc(url);
+    });
     return () => {
       current = false;
-      observer.disconnect();
     };
-  }, [account]);
+  }, [account, near]);
 
   return (
     <span
       ref={box}
       aria-hidden
-      className={`flex shrink-0 items-center justify-center overflow-hidden rounded-md bg-raised font-bold ${className}`}
+      className={`flex shrink-0 items-center justify-center overflow-hidden rounded-md bg-soft font-bold ${className}`}
     >
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element -- a static site has no image optimizer
