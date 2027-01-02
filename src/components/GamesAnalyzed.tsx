@@ -55,9 +55,9 @@ export function GamesAnalyzed({ className = "" }: { className?: string }) {
         // A new key plays the animations again.
         key={added?.total}
         data-total={total?.toLocaleString("en-US")}
-        className={`count relative text-5xl leading-tight font-bold tracking-tight tabular-nums ${added ? "count-added" : ""}`}
+        className={`count relative text-5xl leading-tight font-bold tracking-tight tabular-nums ${added ? "count-added" : ""} ${total === undefined ? "invisible" : ""}`}
       >
-        {total === undefined ? "–" : shown.toLocaleString("en-US")}
+        {shown.toLocaleString("en-US")}
         {added && (
           <span aria-hidden className="count-plus text-xl tracking-normal">
             +{added.games.toLocaleString("en-US")}
