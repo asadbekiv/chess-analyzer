@@ -5,7 +5,7 @@ import type { PlayerGames } from "@/lib/use-player-games";
 import { AccountRatings } from "./AccountRatings";
 import { Avatar } from "./Avatar";
 import { GameList } from "./GameList";
-import { SiteTotals } from "./SiteTotals";
+import { GamesAnalyzed } from "./GamesAnalyzed";
 
 const NEWEST = 5;
 
@@ -90,7 +90,7 @@ export function AccountHome(props: Props) {
           See the game that made Sindarov world champion
         </button>
       </div>
-      <SiteTotals className="lg:col-span-2" />
+      <GamesAnalyzed className="lg:col-span-2" />
     </div>
   );
 }

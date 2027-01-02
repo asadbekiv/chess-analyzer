@@ -6,7 +6,7 @@ import { findBookLine, type BookLine } from "@/lib/book";
 import { classifyMove, type MoveClass } from "@/lib/classify";
 import { explainMove } from "@/lib/explain";
 import { runOnEngines, type Evaluation } from "@/lib/engine";
-import { countGame } from "@/lib/site-totals";
+import { countGame } from "@/lib/games-analyzed";
 import { moveNumber, parsePgn, tryMove, uciToSan, type ParsedGame, type Ply } from "@/lib/game";
 import { describeTimeControl, formatSpent } from "@/lib/clock";
 import { formatScore, winPercent } from "@/lib/analysis";
@@ -145,27 +145,19 @@ function Viewer({ game, moment, active, onBack, parsed }: Props & { parsed: Pars
     setRunning(true);
     setError(null);
     setEvals([]);
-    const known = await findBookLine(plies);
-    setBook(known);
-    const results: Evaluation[] = [];
+    setBook(await findBookLine(plies));
     const positions = [startFen, ...plies.map((p) => p.after)].map((fen, i) => ({ fen, i }));
     try {
       await runOnEngines(positions, controller.signal, async (engine, { fen, i }) => {
         const result = await engine.evaluate(fen, DEPTH, 2);
         if (controller.signal.aborted) return;
-        results[i] = result;
         setEvals((prev) => {
           const next = [...prev];
           next[i] = result;
           return next;
         });
       });
-      if (controller.signal.aborted) return;
-      const errors = plies.filter((_, i) => {
-        const found = classifyMove(plies, results, i, known.length)?.class;
-        return found === "mistake" || found === "blunder";
-      });
-      countGame(game.id, plies.length, errors.length);
+      if (!controller.signal.aborted) countGame(game.id);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Analysis failed.");
     } finally {

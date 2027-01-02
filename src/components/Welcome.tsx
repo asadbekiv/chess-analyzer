@@ -2,7 +2,7 @@
 
 import { Board } from "./Board";
 import { BoardBadge, MOVE_STYLE } from "./MoveBadge";
-import { SiteTotals } from "./SiteTotals";
+import { GamesAnalyzed } from "./GamesAnalyzed";
 
 const STEPS = [
   {
@@ -67,7 +67,7 @@ export function Welcome({ connect, onLookUp, onExample }: Props) {
           <BoardBadge square="e6" type="great" orientation="white" />
         </div>
       </div>
-      <SiteTotals className="lg:col-span-2" />
+      <GamesAnalyzed className="lg:col-span-2" />
       <ol className="grid gap-3 sm:grid-cols-3 lg:col-span-2">
         {STEPS.map(({ title, text }) => (
           <li key={title} className="tile">

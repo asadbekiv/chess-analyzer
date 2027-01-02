@@ -1,12 +1,8 @@
 {
   "rules": {
-    "totals": {
+    "games": {
       ".read": true,
-      ".write": "newData.hasChildren(['games', 'moves', 'errors']) && newData.child('games').isNumber() && newData.child('moves').isNumber() && newData.child('errors').isNumber() && newData.child('games').val() % 1 === 0 && newData.child('moves').val() % 1 === 0 && newData.child('errors').val() % 1 === 0 && newData.child('games').val() - (data.exists() ? data.child('games').val() : 0) >= 1 && newData.child('games').val() - (data.exists() ? data.child('games').val() : 0) <= 20 && newData.child('moves').val() - (data.exists() ? data.child('moves').val() : 0) >= 1 && newData.child('moves').val() - (data.exists() ? data.child('moves').val() : 0) <= 12000 && newData.child('errors').val() - (data.exists() ? data.child('errors').val() : 0) >= 0 && newData.child('errors').val() - (data.exists() ? data.child('errors').val() : 0) <= newData.child('moves').val() - (data.exists() ? data.child('moves').val() : 0)",
-      "games": {},
-      "moves": {},
-      "errors": {},
-      "$other": { ".validate": false }
+      ".write": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() > (data.exists() ? data.val() : 0) && newData.val() <= (data.exists() ? data.val() : 0) + 20"
     }
   }
 }

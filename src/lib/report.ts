@@ -3,9 +3,9 @@ import { reviewMove, winPercent, type Judgement } from "./analysis";
 import type { Color, GameSummary } from "./chesscom";
 import { runOnEngines, type Engine, type Evaluation } from "./engine";
 import { explainMove } from "./explain";
+import { countGame } from "./games-analyzed";
 import { PIECE_VALUE } from "./material";
 import { gameRating } from "./rating";
-import { countGame } from "./site-totals";
 import { parsePgn, uciToSan, type Ply } from "./game";
 
 /** Shallower than a single-game review, since a report covers many games. */
@@ -199,10 +199,7 @@ export async function analyzeGames(
   await runOnEngines(queue, signal, async (engine, game) => {
     const findings = await analyzeGame(engine, game);
     writeCache(game, findings);
-    const { opening, middlegame, endgame } = findings.phases;
-    const played = noMoves();
-    for (const tally of [opening, middlegame, endgame]) addTally(played, tally);
-    if (!signal.aborted) countGame(game.id, played.moves, played.errors);
+    if (!signal.aborted) countGame(game.id);
     onResult({ game, findings });
   });
 }
