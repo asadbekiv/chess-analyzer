@@ -28,7 +28,7 @@ Then open http://localhost:3000.
 
 ## Games counter
 
-The home page shows how many games all visitors have analyzed. That number is the
+The first page shows how many games all visitors have analyzed. That number is the
 only thing stored online, in a Firebase Realtime Database:
 
 - `.env.production` has the database's address; without one, the counter is off

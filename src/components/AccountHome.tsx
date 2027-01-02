@@ -5,7 +5,6 @@ import type { PlayerGames } from "@/lib/use-player-games";
 import { AccountRatings } from "./AccountRatings";
 import { Avatar } from "./Avatar";
 import { GameList } from "./GameList";
-import { GamesAnalyzed } from "./GamesAnalyzed";
 
 const NEWEST = 5;
 
@@ -25,7 +24,6 @@ export function AccountHome(props: Props) {
   const { account, results, status, onOpenGame, onShow, onExample, onDisconnect } = props;
   return (
     <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_22rem]">
-      <GamesAnalyzed className="lg:col-span-2" />
       <section className="tile flex items-center gap-3 sm:gap-4 lg:col-span-2">
         <Avatar
           key={account}
