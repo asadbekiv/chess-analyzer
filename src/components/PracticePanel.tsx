@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { moveNumber, parsePgn, tryMove, type Ply } from "@/lib/game";
+import { isPromotion, moveNumber, parsePgn, tryMove, type Ply, type Promotion } from "@/lib/game";
 import { isGoodEnough, loadSolved, saveSolved, type Puzzle } from "@/lib/practice";
 import type { Moment } from "@/lib/report";
 import type { GameSummary } from "@/lib/chesscom";
@@ -9,6 +9,7 @@ import { playMoveSound } from "@/lib/sound";
 import { useEngine } from "@/lib/use-engine";
 import { ARROW_COLOR, Board } from "./Board";
 import { MOVE_STYLE, MoveBadge } from "./MoveBadge";
+import { PromotionChoice } from "./PromotionChoice";
 import { BoardLayout, ResizeHandle } from "./ResizableBoard";
 import { SoundToggle } from "./SoundToggle";
 
@@ -116,6 +117,8 @@ function PuzzleView({ puzzle, check, onSolved, onNext, onOpenMoment }: PuzzlePro
   const [status, setStatus] = useState<Status>("waiting");
   const [attempt, setAttempt] = useState<Ply | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
+  /** A pawn's last step, waiting for the visitor to choose a piece. */
+  const [promoting, setPromoting] = useState<{ from: string; to: string } | null>(null);
   const [hinted, setHinted] = useState(false);
   const [clean, setClean] = useState(true);
 
@@ -125,11 +128,16 @@ function PuzzleView({ puzzle, check, onSolved, onNext, onOpenMoment }: PuzzlePro
   const from = moment.bestUci.slice(0, 2);
   const to = moment.bestUci.slice(2, 4);
 
-  function play(source: string, target: string): boolean {
-    const move = canMove ? tryMove(fen, source, target) : null;
+  function play(source: string, target: string, piece?: Promotion): boolean {
+    const move = canMove ? tryMove(fen, source, target, piece) : null;
     if (!move) return false;
-    void playMoveSound(move.san);
     setPicked(null);
+    if (isPromotion(move) && !piece) {
+      setPromoting({ from: source, to: target });
+      return false;
+    }
+    setPromoting(null);
+    void playMoveSound(move.san);
     setAttempt(move);
     void judge(move);
     return true;
@@ -196,6 +204,14 @@ function PuzzleView({ puzzle, check, onSolved, onNext, onOpenMoment }: PuzzlePro
                   : [],
             }}
           />
+          {promoting && canMove && (
+            <PromotionChoice
+              square={promoting.to}
+              orientation={ply.color === "w" ? "white" : "black"}
+              onChoose={(piece) => play(promoting.from, promoting.to, piece)}
+              onCancel={() => setPromoting(null)}
+            />
+          )}
           <ResizeHandle />
         </div>
       </div>

@@ -217,7 +217,8 @@ function useSprite(): boolean {
   );
 }
 
-function Piece({ type }: { type: string }) {
+/** One piece, such as "wQ", filling its parent. */
+export function Piece({ type }: { type: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const ready = useSprite();
   useLayoutEffect(() => {

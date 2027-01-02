@@ -7,7 +7,16 @@ import { classifyMove, type MoveClass } from "@/lib/classify";
 import { explainMove } from "@/lib/explain";
 import { runOnEngines, type Evaluation } from "@/lib/engine";
 import { countGame } from "@/lib/games-analyzed";
-import { moveNumber, parsePgn, tryMove, uciToSan, type ParsedGame, type Ply } from "@/lib/game";
+import {
+  isPromotion,
+  moveNumber,
+  parsePgn,
+  tryMove,
+  uciToSan,
+  type ParsedGame,
+  type Ply,
+  type Promotion,
+} from "@/lib/game";
 import { describeTimeControl, formatSpent } from "@/lib/clock";
 import { formatScore, winPercent } from "@/lib/analysis";
 import { describeWinner } from "@/lib/history";
@@ -22,6 +31,7 @@ import { Paint } from "./Paint";
 import { PlayerBar } from "./PlayerBar";
 import { MoveList } from "./MoveList";
 import { PracticePanel } from "./PracticePanel";
+import { PromotionChoice } from "./PromotionChoice";
 import { BoardLayout, ResizeHandle } from "./ResizableBoard";
 import { SoundToggle } from "./SoundToggle";
 
@@ -60,6 +70,10 @@ function Viewer({ game, moment, active, onBack, parsed }: Props & { parsed: Pars
   /** The visitor's own moves from there, and how many are on the board: always at least one. */
   const [tries, setTries] = useState<{ plies: Ply[]; at: number } | null>(null);
   const [picked, setPicked] = useState<{ square: string; fen: string } | null>(null);
+  /** A pawn's last step, waiting for the visitor to choose a piece. */
+  const [promoting, setPromoting] = useState<{ from: string; to: string; fen: string } | null>(
+    null,
+  );
   const [orientation, setOrientation] = useState<Color>(game.playerColor ?? "white");
   /** evals[i] is the position after i moves. */
   const [evals, setEvals] = useState<(Evaluation | undefined)[]>([]);
@@ -83,6 +97,7 @@ function Viewer({ game, moment, active, onBack, parsed }: Props & { parsed: Pars
 
   /** Steps along `line`. Going back to a position of the game drops the tries. */
   function go(to: number) {
+    setPromoting(null);
     if (tries && to > at) setTries({ ...tries, at: to - at });
     else {
       setTries(null);
@@ -90,10 +105,15 @@ function Viewer({ game, moment, active, onBack, parsed }: Props & { parsed: Pars
     }
   }
 
-  function play(from: string, to: string): boolean {
-    const ply = tryMove(position, from, to);
+  function play(from: string, to: string, piece?: Promotion): boolean {
+    const ply = tryMove(position, from, to, piece);
     if (!ply) return false;
     setPicked(null);
+    if (isPromotion(ply) && !piece) {
+      setPromoting({ from, to, fen: position });
+      return false;
+    }
+    setPromoting(null);
     if (line[shown]?.uci === ply.uci) go(shown + 1);
     else setTries({ plies: [...line.slice(at, shown), ply], at: shown - at + 1 });
     return true;
@@ -345,6 +365,14 @@ function Viewer({ game, moment, active, onBack, parsed }: Props & { parsed: Pars
                 arrows,
               }}
             />
+            {promoting?.fen === position && (
+              <PromotionChoice
+                square={promoting.to}
+                orientation={orientation}
+                onChoose={(piece) => play(promoting.from, promoting.to, piece)}
+                onCancel={() => setPromoting(null)}
+              />
+            )}
             {last && type && <BoardBadge square={last.to} type={type} orientation={orientation} />}
             <ResizeHandle />
           </div>

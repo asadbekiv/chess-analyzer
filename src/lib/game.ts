@@ -148,6 +148,10 @@ export function moveNumber(ply: Ply): number {
   return Number(ply.before.split(" ")[5]);
 }
 
+export function isPromotion(ply: Ply): boolean {
+  return ply.uci.length === 5;
+}
+
 export function uciToSan(fen: string, uci: string): string {
   const move = new Chess(fen).move({
     from: uci.slice(0, 2),
@@ -157,10 +161,18 @@ export function uciToSan(fen: string, uci: string): string {
   return move.san;
 }
 
-/** The move as played, always promoting to a queen, or null if it's illegal. */
-export function tryMove(fen: string, from: string, to: string): Ply | null {
+/** What a pawn can become. */
+export type Promotion = "q" | "r" | "b" | "n";
+
+/** The move as played, or null if it's illegal. `promotion` matters only to a pawn's last step. */
+export function tryMove(
+  fen: string,
+  from: string,
+  to: string,
+  promotion: Promotion = "q",
+): Ply | null {
   try {
-    const move = new Chess(fen).move({ from, to, promotion: "q" });
+    const move = new Chess(fen).move({ from, to, promotion });
     const { san, lan, color, before, after } = move;
     return { san, from, to, uci: lan, color, before, after };
   } catch {
