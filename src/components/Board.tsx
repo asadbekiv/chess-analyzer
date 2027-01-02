@@ -1,7 +1,12 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
-import { Chessboard, defaultPieces, type ChessboardOptions } from "react-chessboard";
+import {
+  Chessboard,
+  defaultArrowOptions,
+  defaultPieces,
+  type ChessboardOptions,
+} from "react-chessboard";
 import { assetUrl } from "@/lib/assets";
 import type { Color } from "@/lib/chesscom";
 
@@ -10,8 +15,9 @@ const LIGHT = "#ebecd0";
 const LIGHT_SQUARE_LABEL = "#557038";
 /** Smaller boards go without the letters and numbers at their edges. */
 const MIN_LABELED_SIZE = 200;
-/** Shows the better move. Blue, because green gets lost on the green squares. */
-export const ARROW_COLOR = "#1565d8";
+/** Shows the better move. Bright and nearly solid, to stand out from the green squares. */
+export const ARROW_COLOR = "#00c853";
+const ARROW_OPTIONS = { ...defaultArrowOptions, opacity: 0.95 };
 
 /**
  * The squares and pieces are drawn on canvases, for the reason given in
@@ -35,6 +41,7 @@ export function Board({ options, orientation, highlights }: Props) {
             boardOrientation: orientation,
             pieces: PIECES,
             showNotation: false,
+            arrowOptions: ARROW_OPTIONS,
             lightSquareStyle: { backgroundColor: "transparent" },
             darkSquareStyle: { backgroundColor: "transparent" },
           }}
