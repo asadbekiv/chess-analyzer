@@ -10,6 +10,7 @@ import { countGame } from "@/lib/games-analyzed";
 import { moveNumber, parsePgn, tryMove, uciToSan, type ParsedGame, type Ply } from "@/lib/game";
 import { describeTimeControl, formatSpent } from "@/lib/clock";
 import { formatScore, winPercent } from "@/lib/analysis";
+import { describeWinner } from "@/lib/history";
 import { buildPuzzles } from "@/lib/practice";
 import { findMoment, type Moment } from "@/lib/report";
 import { ARROW_COLOR, Board } from "./Board";
@@ -53,7 +54,7 @@ export function GameViewer(props: Props) {
 }
 
 function Viewer({ game, moment, active, onBack, parsed }: Props & { parsed: ParsedGame }) {
-  const { plies, startFen, timeControl } = parsed;
+  const { plies, startFen, timeControl, result } = parsed;
   /** Number of the game's moves played; 0 is the starting position. */
   const [at, setAt] = useState(moment?.at ?? 0);
   /** The visitor's own moves from there, and how many are on the board: always at least one. */
@@ -242,6 +243,8 @@ function Viewer({ game, moment, active, onBack, parsed }: Props & { parsed: Pars
     return plies.slice(0, at).findLast((p) => p.color === color[0])?.clock ?? timeControl?.base;
   }
   const turn = position.split(" ")[1];
+  const length = plies.length > 0 ? moveNumber(plies[plies.length - 1]) : 0;
+  const winner = useMemo(() => describeWinner(game, result), [game, result]);
   const gameType = [
     game.event,
     game.timeClass && game.timeClass[0].toUpperCase() + game.timeClass.slice(1),
@@ -446,6 +449,12 @@ function Viewer({ game, moment, active, onBack, parsed }: Props & { parsed: Pars
               </span>
             </span>
           )}
+          {winner && !tries && at === plies.length && (
+            <strong className="mt-1 block">
+              Game over: {winner.who}
+              {winner.how && ` ${winner.how}`}.
+            </strong>
+          )}
         </p>
       </div>
 
@@ -515,6 +524,24 @@ function Viewer({ game, moment, active, onBack, parsed }: Props & { parsed: Pars
                 )}
                 {done && (
                   <>
+                    {winner && (
+                      <section className="pb-1">
+                        <h3 className="flex flex-wrap items-baseline gap-x-2">
+                          <span
+                            className={`text-3xl leading-tight font-bold tracking-tight wrap-anywhere ${winner.outcome === "win" ? "text-win" : winner.outcome === "loss" ? "text-blunder" : ""}`}
+                          >
+                            {winner.who}
+                          </span>{" "}
+                          <span className="text-lg">
+                            {winner.how && `${winner.how} `}
+                            <span className="text-muted">
+                              after {length} {length === 1 ? "move" : "moves"}
+                            </span>
+                          </span>
+                        </h3>
+                        {game.meaning && <p className="text-sm text-muted">{game.meaning}</p>}
+                      </section>
+                    )}
                     <AdvantageGraph
                       game={game}
                       plies={plies}

@@ -1,5 +1,5 @@
 import { Chess } from "chess.js";
-import type { GameSummary } from "./chesscom";
+import type { Color, GameSummary } from "./chesscom";
 import { parseTimeControl, type TimeControl } from "./clock";
 
 export interface Ply {
@@ -17,7 +17,15 @@ export interface Ply {
   spent?: number;
 }
 
+export interface GameResult {
+  winner: Color | "draw";
+  /** How it ended, as one of Chess.com's codes, where that's known. */
+  ending?: string;
+}
+
 export interface ParsedGame {
+  /** Absent for a game that wasn't finished, or doesn't say. */
+  result?: GameResult;
   startFen: string;
   plies: Ply[];
   /** Absent for daily games and when the PGN doesn't say. */
@@ -55,11 +63,46 @@ export function parsePgn(pgn: string): ParsedGame {
     ply.spent = Math.max(0, spent);
   });
   return {
+    result: readResult(chess),
     startFen: plies[0]?.before ?? chess.fen(),
     plies,
     timeControl,
     opening: openingFamily(chess.getHeaders().ECOUrl),
   };
+}
+
+/** From the final position, and from the headers for what the board doesn't show. */
+function readResult(chess: Chess): GameResult | undefined {
+  if (chess.isCheckmate()) {
+    return { winner: chess.turn() === "w" ? "black" : "white", ending: "checkmated" };
+  }
+  if (chess.isStalemate()) return { winner: "draw", ending: "stalemate" };
+  const { Result, Termination = "" } = chess.getHeaders();
+  const winner = ({ "1-0": "white", "0-1": "black", "1/2-1/2": "draw" } as const)[Result ?? ""];
+  if (!winner) return undefined;
+  const says = (word: RegExp) => word.test(Termination);
+  if (winner !== "draw") {
+    const ending = says(/resign/i)
+      ? "resigned"
+      : says(/abandon/i)
+        ? "abandoned"
+        : says(/\bon time\b|time forfeit|timeout/i)
+          ? "timeout"
+          : undefined;
+    return { winner, ending };
+  }
+  const ending = says(/time forfeit|timeout/i)
+    ? "timevsinsufficient"
+    : chess.isInsufficientMaterial()
+      ? "insufficient"
+      : chess.isThreefoldRepetition()
+        ? "repetition"
+        : chess.isDrawByFiftyMoves()
+          ? "50move"
+          : says(/agree/i)
+            ? "agreed"
+            : undefined;
+  return { winner, ending };
 }
 
 function parseClock(comment: string): number | undefined {

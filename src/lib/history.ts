@@ -1,6 +1,6 @@
 import { Chess } from "chess.js";
 import type { GameSummary, Outcome } from "./chesscom";
-import { openingFamily } from "./game";
+import { openingFamily, type GameResult } from "./game";
 
 /** How a game stood when it ended. */
 export interface Ending {
@@ -99,6 +99,21 @@ export function describeResult(game: GameSummary, moves?: number): string {
   ]
     .filter(Boolean)
     .join("");
+}
+
+/** Who won, such as "You won" or "Draw", and how, such as "by checkmate". */
+export function describeWinner(game: GameSummary, read?: GameResult) {
+  // What Chess.com says comes first, as the moves alone don't always tell.
+  const ending = game.ending ?? read?.ending;
+  const how = ending && HOW[ending];
+  const { playerColor: own } = game;
+  const outcome: Outcome | undefined =
+    game.outcome ??
+    (read && (read.winner === "draw" ? "draw" : own && (read.winner === own ? "win" : "loss")));
+  if (outcome === "draw") return { who: "Draw", how, outcome };
+  if (outcome) return { who: outcome === "win" ? "You won" : "You lost", how, outcome };
+  if (!read || read.winner === "draw") return undefined;
+  return { who: `${game[read.winner].name} won`, how, outcome };
 }
 
 /** "Today", "Yesterday", "30 December", or "30 December 2025" when that's long ago. */

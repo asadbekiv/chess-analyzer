@@ -37,6 +37,8 @@ export interface GameSummary {
   event?: string;
   white: GamePlayer;
   black: GamePlayer;
+  /** What the result meant, for the example game. */
+  meaning?: string;
   /** Which side the searched player had; absent for pasted games. */
   playerColor?: Color;
   outcome?: Outcome;

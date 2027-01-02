@@ -26,6 +26,7 @@ export function exampleGame(): GameSummary {
   return {
     ...game,
     event: "World Championship 2026, game 13",
+    meaning: "It gave Sindarov the half point he needed to become world champion.",
     white: { ...game.white, account: "javokhir_sindarov05" },
     black: { ...game.black, account: "gukeshdommaraju" },
   };
