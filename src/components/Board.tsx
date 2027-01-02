@@ -15,8 +15,8 @@ const LIGHT = "#ebecd0";
 const LIGHT_SQUARE_LABEL = "#557038";
 /** Smaller boards go without the letters and numbers at their edges. */
 const MIN_LABELED_SIZE = 200;
-/** Shows the better move. Orange and nearly solid, to stand out from the green squares. */
-export const ARROW_COLOR = "#ff8c00";
+/** Shows the better move. Golden orange and nearly solid, to stand out from the green squares. */
+export const ARROW_COLOR = "#ffb000";
 const ARROW_OPTIONS = { ...defaultArrowOptions, opacity: 0.95 };
 
 /**
