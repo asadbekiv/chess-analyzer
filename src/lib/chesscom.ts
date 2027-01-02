@@ -120,6 +120,47 @@ export function fetchAvatar(username: string): Promise<string | undefined> {
   return avatar;
 }
 
+export const RATED_SPEEDS = ["rapid", "blitz", "bullet"] as const;
+
+export interface SpeedRating {
+  now: number;
+  /** The highest it has been. */
+  best?: number;
+}
+
+/** A player's ratings; a speed they have no rating at is left out. */
+export type Ratings = Partial<Record<(typeof RATED_SPEEDS)[number], SpeedRating>>;
+
+interface ApiStats {
+  last?: { rating: number };
+  best?: { rating: number };
+}
+
+const ratings = new Map<string, Promise<Ratings>>();
+
+/** A player's current ratings, asked for once per visit. */
+export function fetchRatings(username: string): Promise<Ratings> {
+  const name = username.toLowerCase();
+  let found = ratings.get(name);
+  if (!found) {
+    found = getJson<Record<string, ApiStats | undefined>>(
+      `${API}/player/${encodeURIComponent(name)}/stats`,
+      AbortSignal.timeout(10_000),
+    ).then((stats) => {
+      const result: Ratings = {};
+      for (const speed of RATED_SPEEDS) {
+        const { last, best } = stats[`chess_${speed}`] ?? {};
+        if (last) result[speed] = { now: last.rating, best: best?.rating };
+      }
+      return result;
+    });
+    // Asks again next time if it didn't work.
+    found.catch(() => ratings.delete(name));
+    ratings.set(name, found);
+  }
+  return found;
+}
+
 /** Monthly archive URLs, newest first. */
 export async function fetchArchives(username: string, signal: AbortSignal): Promise<string[]> {
   const name = encodeURIComponent(username.trim().toLowerCase());

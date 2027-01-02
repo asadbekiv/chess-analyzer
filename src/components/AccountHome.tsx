@@ -2,6 +2,7 @@
 
 import type { GameSummary } from "@/lib/chesscom";
 import type { PlayerGames } from "@/lib/use-player-games";
+import { AccountRatings } from "./AccountRatings";
 import { Avatar } from "./Avatar";
 import { GameList } from "./GameList";
 
@@ -23,7 +24,7 @@ export function AccountHome(props: Props) {
   const { account, results, status, onOpenGame, onShow, onExample, onDisconnect } = props;
   return (
     <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_22rem]">
-      <section className="tile flex items-center gap-4 lg:col-span-2">
+      <section className="tile flex flex-wrap items-center gap-4 lg:col-span-2">
         <Avatar
           key={account}
           name={account}
@@ -35,6 +36,9 @@ export function AccountHome(props: Props) {
             {account}
           </h2>
           <p className="text-sm text-muted">Chess.com account</p>
+        </div>
+        <div className="order-last w-full border-t border-line pt-3 md:order-none md:w-auto md:border-0 md:pt-0 md:pr-4">
+          <AccountRatings key={account} account={account} />
         </div>
         <button
           onClick={onDisconnect}
