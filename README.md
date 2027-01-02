@@ -26,6 +26,15 @@ Then open http://localhost:3000.
 - `src/lib/sound.ts` plays the move sounds
 - `scripts/copy-engine.mjs` copies the engine into `public/engine` before `dev` and `build`
 
+## Games counter
+
+The home page shows how many games all visitors have analyzed. That number is the
+only thing stored online, in a Firebase Realtime Database:
+
+- `.env.production` has the database's address; without one, the counter is off
+- `firebase/database.rules.json` has its rules, to paste in the Firebase console.
+  They only let the number grow, by at most 20 at a time
+
 ## Deployment
 
 Every push to `main` publishes the site to GitHub Pages (`.github/workflows/deploy.yml`). This needs
