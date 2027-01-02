@@ -16,6 +16,8 @@
   /* The accent where it's drawn or written on the page itself. */
   --mark: #ffd84d;
   --count: #ffe27a;
+  /* The logo's gold. */
+  --brand: #f5c542;
   --blunder: #ff8a80;
   --win: #6fd17c;
   --soft: #55514a;
@@ -31,6 +33,7 @@
   --muted: #5f5b55;
   --mark: #34322e;
   --count: #a36a00;
+  --brand: #946200;
   --blunder: #b3261e;
   --win: #1a6f2e;
   --soft: #d3d0ca;
@@ -41,6 +44,7 @@
   --color-panel: var(--panel);
   --color-raised: var(--raised);
   --color-mark: var(--mark);
+  --color-brand: var(--brand);
   --color-line: var(--line);
   --color-ink: var(--ink);
   --color-muted: var(--muted);

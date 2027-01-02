@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Chess Analyzer",
+  title: "ReChess",
   description:
     "Replay your Chess.com games and find your mistakes with Stockfish, free and in your browser.",
 };

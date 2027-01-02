@@ -1,5 +1,5 @@
 import { Avatar } from "./Avatar";
-import { Logo } from "./Logo";
+import { BrandName, Logo } from "./Logo";
 import { ThemeToggle } from "./ThemeToggle";
 
 export type View = "home" | "games" | "report" | "practice";
@@ -32,7 +32,7 @@ export function Nav({ view, onChange, account, onAccount }: Props) {
           className={`flex items-center gap-2 text-lg font-bold tracking-tight ${account ? "shrink-0" : ""}`}
         >
           <Logo className="size-8" />
-          Chess Analyzer
+          <BrandName />
         </p>
         <div className="flex min-w-0 items-center gap-2">
           {account && (
@@ -51,7 +51,7 @@ export function Nav({ view, onChange, account, onAccount }: Props) {
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-panel pb-[env(safe-area-inset-bottom)] lg:sticky lg:inset-auto lg:top-0 lg:flex lg:h-dvh lg:w-18 lg:shrink-0 lg:flex-col lg:border-t-0 lg:px-2 lg:py-4 xl:w-52 xl:px-3">
         <p className="mb-5 hidden items-center gap-2 px-2 font-bold tracking-tight lg:flex lg:max-xl:justify-center">
           <Logo className="size-8 shrink-0" />
-          <span className="whitespace-nowrap max-xl:sr-only">Chess Analyzer</span>
+          <BrandName className="max-xl:sr-only" />
         </p>
         <nav aria-label="Main" className="flex lg:flex-col lg:gap-1">
           {ITEMS.map((item) => {

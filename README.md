@@ -1,4 +1,4 @@
-# Chess Analyzer
+# ReChess
 
 Replay your Chess.com games and find your mistakes with Stockfish. Free, no account, no server:
 games come from Chess.com's public API and the engine runs in the visitor's browser.

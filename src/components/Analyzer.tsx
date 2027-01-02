@@ -147,7 +147,7 @@ export function Analyzer() {
 
   return (
     <div className="lg:flex">
-      <h1 className="sr-only">Chess Analyzer</h1>
+      <h1 className="sr-only">ReChess</h1>
       <Nav
         view={view}
         onChange={navigate}
