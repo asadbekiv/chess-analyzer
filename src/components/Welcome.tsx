@@ -30,6 +30,8 @@ export function Welcome({ connect, onExample }: Props) {
           Or see the game that made Sindarov world champion
         </button>
       </div>
+      {/* Above the board on phones, where it would otherwise be out of sight. */}
+      <GamesAnalyzed className="lg:order-last lg:col-span-2" />
       <div className="card p-2 sm:p-4">
         <div aria-hidden inert className="board relative">
           <Board
@@ -45,7 +47,6 @@ export function Welcome({ connect, onExample }: Props) {
           <BoardBadge square="e6" type="great" orientation="white" />
         </div>
       </div>
-      <GamesAnalyzed className="lg:col-span-2" />
     </div>
   );
 }

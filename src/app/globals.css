@@ -15,6 +15,7 @@
   --accent-ink: #211d10;
   /* The accent where it's drawn or written on the page itself. */
   --mark: #ffd84d;
+  --count: #ffe27a;
   --blunder: #ff8a80;
   --win: #7fb2ff;
   --soft: #55514a;
@@ -29,6 +30,7 @@
   --ink: #22211e;
   --muted: #5f5b55;
   --mark: #34322e;
+  --count: #a36a00;
   --blunder: #b3261e;
   --win: #1a5cb8;
   --soft: #d3d0ca;
@@ -68,6 +70,58 @@
   --board-radius: 0.25rem;
 }
 
+/* The number of games analyzed, which lights up as games are added. */
+.count {
+  color: var(--count);
+}
+
+/* Takes the width of the final number, so nothing moves while it counts up. */
+.count::after {
+  content: attr(data-total);
+  display: block;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+.count-added {
+  transform-origin: left bottom;
+  animation: count-added 900ms ease-out;
+}
+
+.count-plus {
+  position: absolute;
+  bottom: 60%;
+  left: 100%;
+  padding-left: 0.25rem;
+  opacity: 0;
+  animation: count-plus 1800ms ease-out;
+}
+
+@keyframes count-added {
+  25% {
+    transform: scale(1.18);
+    text-shadow: 0 0 1.25rem var(--count);
+  }
+}
+
+@keyframes count-plus {
+  15%,
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-0.5rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .count-added {
+    animation: none;
+  }
+}
+
 /* The board's column and the one beside it. ResizableBoard.tsx sets --board-size. */
 @media (width >= 64rem) {
   .board-layout {
@@ -77,8 +131,8 @@
         20rem,
         min(
           var(--board-size, min(max(24rem, 100dvh - 10rem), 100% - 24rem)),
-          /* The whole board stays in the window, and the other column stays usable. */
-          100dvh - 5rem,
+          /* The whole board stays in the window, and the other column stays usable. */ 100dvh -
+            5rem,
           100% - 20rem
         )
       )
