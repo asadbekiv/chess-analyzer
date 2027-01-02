@@ -73,15 +73,36 @@ async function getJson<T>(url: string, signal: AbortSignal): Promise<T> {
 }
 
 const avatars = new Map<string, Promise<string | undefined>>();
+/** Chess.com turns away clients that ask for too much at once. */
+const MAX_AVATAR_REQUESTS = 2;
+let avatarRequests = 0;
+const avatarQueue: (() => void)[] = [];
+
+/** Runs the request once there's a free place, in the order asked. */
+async function inAvatarQueue<T>(run: () => Promise<T>): Promise<T> {
+  if (avatarRequests >= MAX_AVATAR_REQUESTS) {
+    await new Promise<void>((resolve) => avatarQueue.push(resolve));
+  } else avatarRequests++;
+  try {
+    return await run();
+  } finally {
+    // Hands the place to the next in line, if any.
+    const next = avatarQueue.shift();
+    if (next) next();
+    else avatarRequests--;
+  }
+}
 
 /** The address of a player's picture, or undefined if they have none or it can't be found. */
 export function fetchAvatar(username: string): Promise<string | undefined> {
   const name = username.toLowerCase();
   let avatar = avatars.get(name);
   if (!avatar) {
-    avatar = getJson<{ avatar?: string }>(
-      `${API}/player/${encodeURIComponent(name)}`,
-      AbortSignal.timeout(10_000),
+    avatar = inAvatarQueue(() =>
+      getJson<{ avatar?: string }>(
+        `${API}/player/${encodeURIComponent(name)}`,
+        AbortSignal.timeout(10_000),
+      ),
     )
       .then((p) => (p.avatar?.startsWith("https://") ? p.avatar : undefined))
       .catch(() => {

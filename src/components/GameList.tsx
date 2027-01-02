@@ -1,4 +1,5 @@
 import type { GameSummary, Outcome } from "@/lib/chesscom";
+import { Avatar } from "./Avatar";
 
 const OUTCOME: Record<Outcome, { label: string; className: string }> = {
   win: { label: "Won", className: "text-ink" },
@@ -28,22 +29,25 @@ export function GameList({ games, username, onSelect, onLoadOlder, loading }: Pr
             <li key={game.id}>
               <button
                 onClick={() => onSelect(game)}
-                className="w-full px-5 py-2.5 text-left -outline-offset-2 hover:bg-raised"
+                className="flex w-full items-center gap-3 px-4 py-2.5 text-left -outline-offset-2 hover:bg-raised"
               >
-                <span className="flex justify-between gap-2">
-                  <span className="truncate font-medium">
-                    {opponent.name}{" "}
-                    <span className="font-normal text-muted">({opponent.rating})</span>
+                <Avatar name={opponent.name} account={opponent.account} className="size-10" />
+                <span className="min-w-0 flex-1">
+                  <span className="flex justify-between gap-2">
+                    <span className="truncate font-medium">
+                      {opponent.name}{" "}
+                      <span className="font-normal text-muted">({opponent.rating})</span>
+                    </span>
+                    {outcome && (
+                      <span className={`font-medium ${outcome.className}`}>{outcome.label}</span>
+                    )}
                   </span>
-                  {outcome && (
-                    <span className={`font-medium ${outcome.className}`}>{outcome.label}</span>
-                  )}
-                </span>
-                <span className="flex justify-between gap-2 text-xs text-muted">
-                  <span>
-                    {game.timeClass}, as {game.playerColor}
+                  <span className="flex justify-between gap-2 text-xs text-muted">
+                    <span>
+                      {game.timeClass}, as {game.playerColor}
+                    </span>
+                    <span>{game.endedAt?.toLocaleDateString()}</span>
                   </span>
-                  <span>{game.endedAt?.toLocaleDateString()}</span>
                 </span>
               </button>
             </li>

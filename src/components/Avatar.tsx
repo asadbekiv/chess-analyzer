@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { fetchAvatar } from "@/lib/chesscom";
 
 interface Props {
@@ -10,23 +10,38 @@ interface Props {
   className?: string;
 }
 
-/** A player's Chess.com picture, or their initial. Give it a new key for another player. */
+/**
+ * A player's Chess.com picture, or their initial. It loads once it's about to be
+ * on screen. Give it a new key for another player.
+ */
 export function Avatar({ name, account, className = "" }: Props) {
   const [src, setSrc] = useState<string>();
+  const box = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
-    if (!account) return;
+    const element = box.current;
+    if (!account || !element) return;
     let current = true;
-    void fetchAvatar(account).then((url) => {
-      if (current) setSrc(url);
-    });
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        observer.disconnect();
+        void fetchAvatar(account).then((url) => {
+          if (current) setSrc(url);
+        });
+      },
+      { rootMargin: "150px" },
+    );
+    observer.observe(element);
     return () => {
       current = false;
+      observer.disconnect();
     };
   }, [account]);
 
   return (
     <span
+      ref={box}
       aria-hidden
       className={`flex shrink-0 items-center justify-center overflow-hidden rounded-md bg-raised font-bold ${className}`}
     >
