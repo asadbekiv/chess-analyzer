@@ -34,7 +34,7 @@ export function AccountHome(props: Props) {
           <h2 className="text-xl leading-tight font-bold tracking-tight wrap-break-word sm:text-2xl">
             {account}
           </h2>
-          <p className="text-sm text-muted">Your Chess.com account</p>
+          <p className="text-sm text-muted">Chess.com account</p>
         </div>
         <button
           onClick={onDisconnect}
