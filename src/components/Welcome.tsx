@@ -27,7 +27,7 @@ export function Welcome({ connect, onExample }: Props) {
           onClick={onExample}
           className="text-left font-semibold underline underline-offset-4"
         >
-          Or try it with Sindarov against Gukesh
+          Or see the game that made Sindarov world champion
         </button>
       </div>
       <div className="card p-2 sm:p-4">
