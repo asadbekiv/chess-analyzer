@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { GameSummary, Outcome } from "@/lib/chesscom";
-import { dayLabel, describeResult, ratingChanges, readEnding } from "@/lib/history";
+import { dayLabel, describeResult, ratingChanges, readEnding, signed } from "@/lib/history";
 import { useNearScreen } from "@/lib/use-near-screen";
 import { Avatar } from "./Avatar";
 import { StaticBoard } from "./Board";
@@ -172,7 +172,7 @@ function Result({
       {change !== undefined && (
         <span className="block text-sm font-semibold tabular-nums">
           <span className="sr-only">Rating change </span>
-          {change > 0 ? `+${change}` : change < 0 ? `−${-change}` : "0"}
+          {signed(change)}
         </span>
       )}
     </span>

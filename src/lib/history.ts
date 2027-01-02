@@ -59,6 +59,20 @@ export function ratingChanges(games: GameSummary[]): Map<string, number> {
   return changes;
 }
 
+/** "+8", "−9" or "0", with a real minus sign. */
+export function signed(change: number): string {
+  return change > 0 ? `+${change}` : change < 0 ? `−${-change}` : "0";
+}
+
+/** The player's rating after each of their newest rated games at a speed, oldest first. */
+export function recentRatings(games: GameSummary[], speed: string, count: number): number[] {
+  return games
+    .filter((g) => g.rated && g.timeClass === speed)
+    .slice(0, count)
+    .flatMap((g) => (g.playerColor && g[g.playerColor].rating) || [])
+    .toReversed();
+}
+
 const OUTCOME: Record<Outcome, string> = { win: "Won", loss: "Lost", draw: "Draw" };
 const HOW: Record<string, string> = {
   checkmated: "by checkmate",

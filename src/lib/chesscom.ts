@@ -126,6 +126,8 @@ export interface SpeedRating {
   now: number;
   /** The highest it has been. */
   best?: number;
+  /** All rated games at this speed. */
+  record?: { win: number; loss: number; draw: number };
 }
 
 /** A player's ratings; a speed they have no rating at is left out. */
@@ -134,6 +136,7 @@ export type Ratings = Partial<Record<(typeof RATED_SPEEDS)[number], SpeedRating>
 interface ApiStats {
   last?: { rating: number };
   best?: { rating: number };
+  record?: { win: number; loss: number; draw: number };
 }
 
 const ratings = new Map<string, Promise<Ratings>>();
@@ -149,8 +152,8 @@ export function fetchRatings(username: string): Promise<Ratings> {
     ).then((stats) => {
       const result: Ratings = {};
       for (const speed of RATED_SPEEDS) {
-        const { last, best } = stats[`chess_${speed}`] ?? {};
-        if (last) result[speed] = { now: last.rating, best: best?.rating };
+        const { last, best, record } = stats[`chess_${speed}`] ?? {};
+        if (last) result[speed] = { now: last.rating, best: best?.rating, record };
       }
       return result;
     });
